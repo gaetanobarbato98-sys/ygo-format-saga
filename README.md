@@ -11,6 +11,7 @@ Pendulum 2015, Link 2018). Ogni fase ha il suo card pool, la sua banlist e le su
 - **Capitolo 1 · 2005**: 5 bustine iniziali, mappa a 5 luoghi, 13 avversari originali, rivale, Torneo Regionale con boss.
 - Negozio di bustine, mercante di singole, deck editor con controllo banlist, salvataggi automatici.
 - AI avversaria euristica (vince ~90% contro un bot casuale) con difficolta' per personaggio.
+- Solo immagini vere delle carte: il gioco non parte senza e `npm run build` fallisce se ne manca anche una.
 - Personaggi sostituibili: metti `game/public/characters/<id>.png` per avere il ritratto.
 
 Strumenti di bilanciamento: `npm run sim`, `npm run pack-sim`, `npx tsx tools/campaign-check.ts goat`.
@@ -33,6 +34,7 @@ si impacchetterà con Tauri / Capacitor.
 cd game
 npm install
 npm run data                         # genera public/data/goat (carte, pool, script, stringhe)
+npm run images                       # scarica UNA VOLTA le immagini delle carte da YGOPRODeck (~1700 per il Goat)
 npm run dev                          # apri l'indirizzo mostrato e gioca contro il bot
 npm run sim -- goat ../decks/goat/goat_control.ydk ../decks/goat/chaos_turbo.ydk --games 200
 ```

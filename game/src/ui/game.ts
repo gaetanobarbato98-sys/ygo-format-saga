@@ -190,7 +190,7 @@ export class DuelScreen {
       const extra = this.query(p, OcgLocation.EXTRA).filter(Boolean) as CardInfo[];
 
       const handRow = this.row("hand", hand.map((c, i) => this.cardWithActions(c && { ...c, position: 1 }, p, OcgLocation.HAND, i, p !== HUMAN)));
-      const mRow = this.row("zones monsters", mz.map((c, i) => this.cardWithActions(c, p, OcgLocation.MZONE, i, p !== HUMAN && isFaceDown(c?.position))));
+      const mRow = this.row("zones monsters", mz.map((c, i) => this.cardWithActions(c, p, OcgLocation.MZONE, i, p !== HUMAN && isFaceDown(c?.position), true)));
       // nella zona M/T le carte non hanno posizione di difesa: coperta = "attacco coperto"
       const upright = (c: CardInfo | null) => c && { ...c, position: isFaceDown(c.position) ? 0x2 : 0x1 };
       const sRow = this.row("zones spells", sz.slice(0, 5).map((c, i) => this.cardWithActions(upright(c), p, OcgLocation.SZONE, i, p !== HUMAN && isFaceDown(c?.position))));
@@ -238,8 +238,8 @@ export class DuelScreen {
     return d;
   }
 
-  private cardWithActions(c: CardInfo | null, p: number, loc: OcgLocation, seq: number, hidden: boolean) {
-    const el = cardEl(c, this.data, hidden);
+  private cardWithActions(c: CardInfo | null, p: number, loc: OcgLocation, seq: number, hidden: boolean, stats = false) {
+    const el = cardEl(c, this.data, hidden, stats);
     if (!c) return el;
     if (!hidden) el.onmouseenter = () => this.showDetail(c.code, c);
     const actions = this.actionsByCard.get(key(p, loc, seq));

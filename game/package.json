@@ -8,7 +8,9 @@
     "sim": "tsx tools/sim.ts",
     "typecheck": "tsc --noEmit",
     "validate": "tsx tools/validate-decks.ts goat ../decks/goat/ref",
-    "pack-sim": "tsx tools/pack-sim.ts goat"
+    "pack-sim": "tsx tools/pack-sim.ts goat",
+    "images": "tsx tools/fetch-images.ts goat",
+    "prebuild": "tsx tools/fetch-images.ts goat --check"
   },
   "license": "AGPL-3.0-or-later",
   "dependencies": {

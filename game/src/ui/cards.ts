@@ -44,8 +44,15 @@ export function typeLine(type: number, attribute = 0): string {
 export function isFaceDown(pos?: number) { return pos !== undefined && (pos & 0xa) !== 0; }
 export function isDefense(pos?: number) { return pos !== undefined && (pos & 0xc) !== 0; }
 
-/** Crea l'elemento DOM di una carta. `hidden` = coperta e non visibile a chi guarda. */
-export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false): HTMLElement {
+const BASE = import.meta.env.BASE_URL;
+export function imageUrl(code: number, data: LoadedPhase, big = false) {
+  const id = data.images[code] ?? data.cards[code]?.alias ?? code;
+  return `${BASE}cards/${big ? "" : "small/"}${id}.jpg`;
+}
+
+/** Crea l'elemento DOM di una carta. `hidden` = coperta e non visibile a chi guarda.
+ *  `stats` = mostra ATK/DEF attuali sopra l'immagine (mostri sul terreno). */
+export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false, stats = false): HTMLElement {
   const el = document.createElement("div");
   el.className = "card";
   if (!info) { el.classList.add("empty"); return el; }
@@ -55,16 +62,21 @@ export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false)
   if (hidden || !row) { el.classList.add("back"); el.innerHTML = `<div class="emblem"></div>`; return el; }
   if (faceDown) el.classList.add("facedown-own");
   const type = info.type ?? row.type;
-  el.classList.add(frameClass(type));
   const isMonster = (type & T.MONSTER) !== 0;
-  const level = info.level ?? row.level;
-  const atk = info.attack ?? row.attack;
-  const def = info.defense ?? row.defense;
-  el.innerHTML = `
-    <div class="name">${escapeHtml(cleanName(row.name))}</div>
-    ${isMonster && level ? `<div class="stars">${"★".repeat(Math.min(level, 12))}</div>` : `<div class="stars"></div>`}
-    <div class="art">${isMonster ? "" : type & T.SPELL ? "MAGIA" : "TRAPPOLA"}</div>
-    ${isMonster ? `<div class="stats"><b>${fmt(atk)}</b> / <b>${fmt(def)}</b></div>` : ""}`;
+  el.classList.add("img", frameClass(type));
+  const img = document.createElement("img");
+  img.src = imageUrl(info.code, data);
+  img.alt = cleanName(row.name);
+  img.draggable = false;
+  img.onerror = () => console.error(`immagine mancante per ${info.code} ${row.name}`);
+  el.append(img);
+  if (stats && isMonster && !faceDown) {
+    const atk = info.attack ?? row.attack, def = info.defense ?? row.defense;
+    const b = document.createElement("div");
+    b.className = "stat-badge" + (atk !== row.attack ? (atk > row.attack ? " up" : " down") : "");
+    b.textContent = `${fmt(atk)} / ${fmt(def)}`;
+    el.append(b);
+  }
   return el;
 }
 
@@ -88,7 +100,8 @@ export function cardDetailHtml(code: number, data: LoadedPhase, extra?: CardInfo
   const limit = data.pool[code]?.limit;
   const limitTxt = limit === 1 ? " · Limitata" : limit === 2 ? " · Semi-Limitata" : "";
   const preErrata = /\((GOAT|Pre-Errata)\)$/i.test(row.name) ? " · testo pre-errata" : "";
-  return `<h3>${escapeHtml(cleanName(row.name))}</h3>
+  return `<img class="detail-img" src="${imageUrl(code, data, true)}" alt="">
+    <h3>${escapeHtml(cleanName(row.name))}</h3>
     <div class="tl">${typeLine(row.type, row.attribute)}${isMonster && row.level ? ` · Liv. ${row.level}` : ""}${limitTxt}${preErrata}</div>
     ${isMonster ? `<div class="atkdef">ATK ${fmt(atk)} / DEF ${fmt(def)}</div>` : ""}
     <p>${escapeHtml(desc).replace(/\n/g, "<br>")}</p>`;

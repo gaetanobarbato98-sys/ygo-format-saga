@@ -1,5 +1,5 @@
 import createCore from "ocgcore-wasm";
-import { loadPhase } from "./engine/data";
+import { loadPhase, MissingImagesError } from "./engine/data";
 import { parseYdk } from "./engine/deck";
 import type { Deck } from "./engine/types";
 import { GameApp } from "./ui/app";
@@ -29,4 +29,9 @@ async function main() {
   if (location.hash === "#debug") (window as any).__game = game; // solo per i test automatici
 }
 
-main().catch((e) => { app.innerHTML = `<pre class="err">${e?.stack ?? e}</pre>`; console.error(e); });
+main().catch((e) => {
+  console.error(e);
+  app.innerHTML = e instanceof MissingImagesError
+    ? `<div class="loading"><div><h2>Mancano le immagini delle carte</h2><p>Esegui <code>npm run images</code> nella cartella <code>game</code> e ricarica la pagina.</p></div></div>`
+    : `<pre class="err">${e?.stack ?? e}</pre>`;
+});

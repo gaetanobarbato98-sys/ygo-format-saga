@@ -220,3 +220,16 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
 .actions { display: flex; gap: 8px; margin-top: 8px; }
 .actions button { flex: 1; }
 .editor aside.detail { background: var(--panel); border-radius: 12px; overflow: auto; }
+
+/* ---- carte con immagine ---- */
+.card.img { padding: 0; background: #111; overflow: hidden; }
+.card.img > img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; display: block; }
+.card.img.facedown-own { outline: none; opacity: 1; }
+.card.img.facedown-own > img { filter: brightness(.45) saturate(.6); }
+.card.img.facedown-own::after { content: "COPERTA"; position: absolute; inset: auto 0 40% 0; text-align: center; font-size: 9px; letter-spacing: 2px; color: #f1e9dc; }
+.stat-badge { position: absolute; left: 2px; right: 2px; bottom: 2px; text-align: center; font-size: 10px; font-weight: 700;
+  background: rgba(10,10,10,.82); color: #f1e9dc; border-radius: 4px; padding: 1px 0; }
+.stat-badge.up { color: #7bd88f; }
+.stat-badge.down { color: #ff8a7a; }
+.detail-img { width: 100%; max-width: 260px; display: block; margin: 0 auto 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.detail-inline .detail-img { float: left; width: 180px; margin: 0 16px 8px 0; }

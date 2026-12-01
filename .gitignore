@@ -1,3 +1,6 @@
 vendor
 __pycache__/
 *.pyc
+game/node_modules/
+game/dist/
+game/public/data/

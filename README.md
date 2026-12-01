@@ -8,12 +8,27 @@ Pendulum 2015, Link 2018). Ogni fase ha il suo card pool, la sua banlist e le su
 
 ## Stato: M0, prototipo tecnico
 
+Piattaforma scelta: **TypeScript + ocgcore in WebAssembly** ([ocgcore-wasm](https://github.com/n1xx1/ocgcore-wasm)).
+Lo stesso motore gira nel browser (gioco) e in Node (simulazioni e test); per PC e Android
+si impacchetterà con Tauri / Capacitor.
+
 - Motore duelli: [ygopro-core](https://github.com/edo9300/ygopro-core) (ocgcore, lo stesso di EDOPro), compilato come libreria.
 - Regole per epoca tramite le modalità del core: `GOAT`, `MR1`, `MR2`, `MR3`, `MR4`.
 - Fase Goat: card pool e banlist dalla whitelist `2005.4 GOAT` di ProjectIgnis, con le carte pre-errata.
 - Harness Python (`proto/`) che fa giocare due bot di test fino alla fine del duello, con controllo di legalità dei mazzi.
 
-## Avvio rapido
+## Avvio rapido (gioco nel browser)
+
+```bash
+./scripts/setup_vendor.sh            # motore nativo, script, database carte, banlist, stringhe
+cd game
+npm install
+npm run data                         # genera public/data/goat (carte, pool, script, stringhe)
+npm run dev                          # apri l'indirizzo mostrato e gioca contro il bot
+npm run sim -- goat ../decks/goat/goat_control.ydk ../decks/goat/chaos_turbo.ydk --games 200
+```
+
+## Prototipo Python (motore nativo, riferimento)
 
 ```bash
 ./scripts/setup_vendor.sh                  # scarica e compila motore, script e database carte
@@ -28,7 +43,8 @@ python3 proto/run_duel.py --phase goat --games 100 --quiet decks/goat/goat_contr
 | --- | --- |
 | `data/phases/*.json` | Definizione di ogni fase: banlist, modalità di regole, database e script |
 | `decks/<fase>/` | Liste testuali (`.txt`) e mazzi generati (`.ydk`) |
-| `proto/` | Prototipo M0: binding ctypes al core, bot di test, runner dei duelli |
+| `game/` | Il gioco: motore (`src/engine`), bot (`src/ai`), interfaccia (`src/ui`), strumenti (`tools`) |
+| `proto/` | Primo prototipo Python con il core nativo (ctypes), tenuto come riferimento |
 | `scripts/` | Setup delle dipendenze e strumenti per i mazzi |
 | `vendor/` | Dipendenze scaricate da `setup_vendor.sh` (non versionate) |
 

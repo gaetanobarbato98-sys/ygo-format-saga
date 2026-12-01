@@ -1,0 +1,95 @@
+/** Rendering delle carte (grafica di fallback senza immagini) e testi descrittivi. */
+import type { LoadedPhase } from "../engine/data";
+
+export interface CardInfo {
+  code: number;
+  position?: number;
+  attack?: number;
+  defense?: number;
+  level?: number;
+  type?: number;
+}
+
+const T = { MONSTER: 0x1, SPELL: 0x2, TRAP: 0x4, NORMAL: 0x10, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, SPIRIT: 0x200, UNION: 0x400, GEMINI: 0x800, TUNER: 0x1000, SYNCHRO: 0x2000, TOKEN: 0x4000, QUICK: 0x10000, CONT: 0x20000, EQUIP: 0x40000, FIELD: 0x80000, COUNTER: 0x100000, FLIP: 0x200000, TOON: 0x400000, XYZ: 0x800000, PENDULUM: 0x1000000, LINK: 0x4000000 };
+const ATTR: Record<number, string> = { 1: "TERRA", 2: "ACQUA", 4: "FUOCO", 8: "VENTO", 16: "LUCE", 32: "OSCURITÀ", 64: "DIVINO" };
+
+export function frameClass(type: number): string {
+  if (type & T.TOKEN) return "token";
+  if (type & T.SPELL) return "spell";
+  if (type & T.TRAP) return "trap";
+  if (type & T.FUSION) return "fusion";
+  if (type & T.RITUAL) return "ritual";
+  if (type & T.SYNCHRO) return "synchro";
+  if (type & T.XYZ) return "xyz";
+  if (type & T.LINK) return "link";
+  if (type & T.NORMAL) return "normal";
+  return "effect";
+}
+
+export function typeLine(type: number, attribute = 0): string {
+  if (type & T.SPELL) {
+    const sub = type & T.QUICK ? "Rapida" : type & T.CONT ? "Continua" : type & T.EQUIP ? "Equipaggiamento" : type & T.FIELD ? "Terreno" : type & T.RITUAL ? "Rituale" : "Normale";
+    return `Carta Magia ${sub}`;
+  }
+  if (type & T.TRAP) return `Carta Trappola ${type & T.CONT ? "Continua" : type & T.COUNTER ? "Contro" : "Normale"}`;
+  const tags = [
+    type & T.FUSION && "Fusione", type & T.RITUAL && "Rituale", type & T.SYNCHRO && "Synchro", type & T.XYZ && "Xyz",
+    type & T.LINK && "Link", type & T.FLIP && "Scoprimento", type & T.SPIRIT && "Spirito", type & T.TOON && "Toon",
+    type & T.UNION && "Unione", type & T.GEMINI && "Gemello", type & T.TUNER && "Tuner",
+    type & T.NORMAL ? "Normale" : type & T.TOKEN ? "Token" : "Effetto",
+  ].filter(Boolean);
+  return `Mostro ${tags.join(" / ")}${ATTR[attribute] ? ` · ${ATTR[attribute]}` : ""}`;
+}
+
+export function isFaceDown(pos?: number) { return pos !== undefined && (pos & 0xa) !== 0; }
+export function isDefense(pos?: number) { return pos !== undefined && (pos & 0xc) !== 0; }
+
+/** Crea l'elemento DOM di una carta. `hidden` = coperta e non visibile a chi guarda. */
+export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "card";
+  if (!info) { el.classList.add("empty"); return el; }
+  const row = data.cards[info.code];
+  const faceDown = isFaceDown(info.position);
+  if (isDefense(info.position)) el.classList.add("defense");
+  if (hidden || !row) { el.classList.add("back"); el.innerHTML = `<div class="emblem"></div>`; return el; }
+  if (faceDown) el.classList.add("facedown-own");
+  const type = info.type ?? row.type;
+  el.classList.add(frameClass(type));
+  const isMonster = (type & T.MONSTER) !== 0;
+  const level = info.level ?? row.level;
+  const atk = info.attack ?? row.attack;
+  const def = info.defense ?? row.defense;
+  el.innerHTML = `
+    <div class="name">${escapeHtml(cleanName(row.name))}</div>
+    ${isMonster && level ? `<div class="stars">${"★".repeat(Math.min(level, 12))}</div>` : `<div class="stars"></div>`}
+    <div class="art">${isMonster ? "" : type & T.SPELL ? "MAGIA" : "TRAPPOLA"}</div>
+    ${isMonster ? `<div class="stats"><b>${fmt(atk)}</b> / <b>${fmt(def)}</b></div>` : ""}`;
+  return el;
+}
+
+function fmt(n: number) { return n < 0 ? "?" : String(n); }
+
+/** Nome da mostrare: senza i suffissi tecnici del database (GOAT, Pre-Errata). */
+export function cleanName(name: string) {
+  return name.replace(/\s*\((GOAT|Pre-Errata)\)$/i, "");
+}
+
+export function escapeHtml(s: string) {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+}
+
+export function cardDetailHtml(code: number, data: LoadedPhase, extra?: CardInfo): string {
+  const row = data.cards[code];
+  if (!row) return "";
+  const desc = data.pool[code]?.desc ?? "";
+  const isMonster = (row.type & T.MONSTER) !== 0;
+  const atk = extra?.attack ?? row.attack, def = extra?.defense ?? row.defense;
+  const limit = data.pool[code]?.limit;
+  const limitTxt = limit === 1 ? " · Limitata" : limit === 2 ? " · Semi-Limitata" : "";
+  const preErrata = /\((GOAT|Pre-Errata)\)$/i.test(row.name) ? " · testo pre-errata" : "";
+  return `<h3>${escapeHtml(cleanName(row.name))}</h3>
+    <div class="tl">${typeLine(row.type, row.attribute)}${isMonster && row.level ? ` · Liv. ${row.level}` : ""}${limitTxt}${preErrata}</div>
+    ${isMonster ? `<div class="atkdef">ATK ${fmt(atk)} / DEF ${fmt(def)}</div>` : ""}
+    <p>${escapeHtml(desc).replace(/\n/g, "<br>")}</p>`;
+}

@@ -1,0 +1,38 @@
+// Chaos Turbo (Thunder Dragon Chaos) - scheletro da goatformat.com + completamento
+#main
+1 Black Luster Soldier - Envoy of the Beginning
+2 Chaos Sorcerer
+3 Thunder Dragon
+1 Breaker the Magical Warrior
+1 Sangan
+1 Magician of Faith
+2 Night Assailant
+1 Sinister Serpent
+1 Pot of Greed
+1 Graceful Charity
+1 Delinquent Duo
+1 Card Destruction
+1 Heavy Storm
+1 Mystical Space Typhoon
+1 Snatch Steal
+2 Nobleman of Crossout
+1 Mirror Force
+1 Torrential Tribute
+1 Ring of Destruction
+// completamento
+1 Jinzo
+1 Tribe-Infecting Virus
+1 D.D. Warrior Lady
+1 Exiled Force
+1 Dark Magician of Chaos
+1 Morphing Jar
+1 Spirit Reaper
+1 Premature Burial
+1 Scapegoat
+1 Book of Moon
+2 Upstart Goblin
+2 Sakuretsu Armor
+1 Call of the Haunted
+1 Mystic Tomato
+#extra
+1 Twin-Headed Thunder Dragon

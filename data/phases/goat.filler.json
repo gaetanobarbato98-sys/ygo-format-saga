@@ -1,0 +1,12 @@
+{
+  "_nota": "Carte comuni dell'epoca (legali in Goat) che riempiono i pacchetti: piu' deboli dei pezzi meta, rendono i primi mazzi 'sporchi'.",
+  "monsters": ["Giant Rat", "Shining Angel", "Pyramid Turtle", "Asura Priest", "Gemini Elf", "Vorse Raider", "Kycoo the Ghost Destroyer",
+    "Dekoichi the Battlechanted Locomotive", "Lava Golem", "Gravekeeper's Spy", "Cyber-Stein", "Nobleman-Eater Bug", "Fiend Megacyber",
+    "Strike Ninja", "Bazoo the Soul-Eater", "Big Shield Gardna", "Hand of Nephthys", "Mobius the Frost Monarch", "Sasuke Samurai",
+    "Witch's Apprentice", "Freed the Matchless General", "Mask of Darkness", "Apprentice Magician", "Thousand-Eyes Idol"],
+  "spells": ["Creature Swap", "Enemy Controller", "Lightning Vortex", "Dimension Fusion", "Fissure", "Emergency Provisions", "Hammer Shot",
+    "Megamorph", "Axe of Despair", "United We Stand", "Mage Power", "Big Bang Shot", "Shield Crush", "Mystik Wok", "Soul Exchange"],
+  "traps": ["Dust Tornado", "Bottomless Shifting Sand", "Threatening Roar", "Waboku", "Jar of Greed", "Reckless Greed", "Magic Jammer",
+    "Seven Tools of the Bandit", "Trap Dustshoot", "Mind Crush", "Royal Decree", "Dark Bribe", "Drop Off", "Compulsory Evacuation Device",
+    "Spellbinding Circle", "Widespread Ruin", "Kunai with Chain", "Draining Shield", "Negate Attack", "Interdimensional Matter Transporter"]
+}

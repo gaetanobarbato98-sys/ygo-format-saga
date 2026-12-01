@@ -1,0 +1,483 @@
+{
+ "phase": "goat",
+ "duplicateRefund": 20,
+ "packs": [
+  {
+   "id": "monsters",
+   "name": "Pacchetto Mostri",
+   "price": 300,
+   "cards": [
+    {
+     "code": 18036057,
+     "rarity": "super"
+    },
+    {
+     "code": 504700118,
+     "rarity": "ultra"
+    },
+    {
+     "code": 39507162,
+     "rarity": "common"
+    },
+    {
+     "code": 71413901,
+     "rarity": "super"
+    },
+    {
+     "code": 9596126,
+     "rarity": "ultra"
+    },
+    {
+     "code": 10375182,
+     "rarity": "common"
+    },
+    {
+     "code": 504700188,
+     "rarity": "super"
+    },
+    {
+     "code": 70074904,
+     "rarity": "rare"
+    },
+    {
+     "code": 7572887,
+     "rarity": "super"
+    },
+    {
+     "code": 511001039,
+     "rarity": "ultra"
+    },
+    {
+     "code": 76922029,
+     "rarity": "rare"
+    },
+    {
+     "code": 74131780,
+     "rarity": "super"
+    },
+    {
+     "code": 504700182,
+     "rarity": "common"
+    },
+    {
+     "code": 40659562,
+     "rarity": "common"
+    },
+    {
+     "code": 77585513,
+     "rarity": "ultra"
+    },
+    {
+     "code": 32362575,
+     "rarity": "common"
+    },
+    {
+     "code": 31560081,
+     "rarity": "rare"
+    },
+    {
+     "code": 2460565,
+     "rarity": "common"
+    },
+    {
+     "code": 33508719,
+     "rarity": "super"
+    },
+    {
+     "code": 504700077,
+     "rarity": "rare"
+    },
+    {
+     "code": 504700142,
+     "rarity": "common"
+    },
+    {
+     "code": 16226796,
+     "rarity": "rare"
+    },
+    {
+     "code": 45141844,
+     "rarity": "rare"
+    },
+    {
+     "code": 504700163,
+     "rarity": "common"
+    },
+    {
+     "code": 504700178,
+     "rarity": "super"
+    },
+    {
+     "code": 511000818,
+     "rarity": "super"
+    },
+    {
+     "code": 504700074,
+     "rarity": "super"
+    },
+    {
+     "code": 504700038,
+     "rarity": "rare"
+    },
+    {
+     "code": 504700054,
+     "rarity": "rare"
+    },
+    {
+     "code": 33184167,
+     "rarity": "super"
+    },
+    {
+     "code": 34853266,
+     "rarity": "super"
+    },
+    {
+     "code": 51945556,
+     "rarity": "super"
+    },
+    {
+     "code": 504700172,
+     "rarity": "common"
+    },
+    {
+     "code": 504700170,
+     "rarity": "common"
+    },
+    {
+     "code": 504700135,
+     "rarity": "common"
+    },
+    {
+     "code": 2134346,
+     "rarity": "common"
+    },
+    {
+     "code": 69140098,
+     "rarity": "common"
+    },
+    {
+     "code": 88240808,
+     "rarity": "common"
+    },
+    {
+     "code": 87621407,
+     "rarity": "common"
+    },
+    {
+     "code": 102380,
+     "rarity": "common"
+    },
+    {
+     "code": 504700044,
+     "rarity": "common"
+    },
+    {
+     "code": 69015963,
+     "rarity": "common"
+    },
+    {
+     "code": 504700109,
+     "rarity": "common"
+    },
+    {
+     "code": 41006930,
+     "rarity": "common"
+    },
+    {
+     "code": 40133511,
+     "rarity": "common"
+    },
+    {
+     "code": 65240394,
+     "rarity": "common"
+    },
+    {
+     "code": 504700175,
+     "rarity": "common"
+    },
+    {
+     "code": 4929256,
+     "rarity": "common"
+    },
+    {
+     "code": 16222645,
+     "rarity": "common"
+    },
+    {
+     "code": 80741828,
+     "rarity": "common"
+    },
+    {
+     "code": 504700082,
+     "rarity": "common"
+    },
+    {
+     "code": 28933734,
+     "rarity": "common"
+    },
+    {
+     "code": 504700013,
+     "rarity": "common"
+    },
+    {
+     "code": 27125110,
+     "rarity": "common"
+    },
+    {
+     "code": 80071763,
+     "rarity": "common"
+    },
+    {
+     "code": 504700102,
+     "rarity": "ultra"
+    },
+    {
+     "code": 54752875,
+     "rarity": "common"
+    }
+   ]
+  },
+  {
+   "id": "spells",
+   "name": "Pacchetto Magie",
+   "price": 250,
+   "cards": [
+    {
+     "code": 14087893,
+     "rarity": "rare"
+    },
+    {
+     "code": 38699854,
+     "rarity": "common"
+    },
+    {
+     "code": 72892473,
+     "rarity": "super"
+    },
+    {
+     "code": 44763025,
+     "rarity": "super"
+    },
+    {
+     "code": 79571449,
+     "rarity": "super"
+    },
+    {
+     "code": 19613556,
+     "rarity": "super"
+    },
+    {
+     "code": 46411259,
+     "rarity": "super"
+    },
+    {
+     "code": 5318639,
+     "rarity": "super"
+    },
+    {
+     "code": 504700116,
+     "rarity": "rare"
+    },
+    {
+     "code": 55144522,
+     "rarity": "super"
+    },
+    {
+     "code": 70828912,
+     "rarity": "super"
+    },
+    {
+     "code": 504700055,
+     "rarity": "rare"
+    },
+    {
+     "code": 504700123,
+     "rarity": "super"
+    },
+    {
+     "code": 97169186,
+     "rarity": "rare"
+    },
+    {
+     "code": 45986603,
+     "rarity": "super"
+    },
+    {
+     "code": 72302403,
+     "rarity": "super"
+    },
+    {
+     "code": 70368879,
+     "rarity": "rare"
+    },
+    {
+     "code": 31036355,
+     "rarity": "rare"
+    },
+    {
+     "code": 98045062,
+     "rarity": "rare"
+    },
+    {
+     "code": 69162969,
+     "rarity": "common"
+    },
+    {
+     "code": 23557835,
+     "rarity": "common"
+    },
+    {
+     "code": 66788016,
+     "rarity": "common"
+    },
+    {
+     "code": 53046408,
+     "rarity": "common"
+    },
+    {
+     "code": 26412047,
+     "rarity": "common"
+    },
+    {
+     "code": 22046459,
+     "rarity": "common"
+    },
+    {
+     "code": 504700068,
+     "rarity": "common"
+    },
+    {
+     "code": 56747793,
+     "rarity": "common"
+    },
+    {
+     "code": 83746708,
+     "rarity": "common"
+    },
+    {
+     "code": 61127349,
+     "rarity": "common"
+    },
+    {
+     "code": 80161395,
+     "rarity": "common"
+    },
+    {
+     "code": 68005187,
+     "rarity": "common"
+    }
+   ]
+  },
+  {
+   "id": "traps",
+   "name": "Pacchetto Trappole",
+   "price": 250,
+   "cards": [
+    {
+     "code": 504700052,
+     "rarity": "rare"
+    },
+    {
+     "code": 97077563,
+     "rarity": "super"
+    },
+    {
+     "code": 62279055,
+     "rarity": "super"
+    },
+    {
+     "code": 44095762,
+     "rarity": "super"
+    },
+    {
+     "code": 511000824,
+     "rarity": "super"
+    },
+    {
+     "code": 56120475,
+     "rarity": "rare"
+    },
+    {
+     "code": 41420027,
+     "rarity": "super"
+    },
+    {
+     "code": 53582587,
+     "rarity": "super"
+    },
+    {
+     "code": 60082869,
+     "rarity": "rare"
+    },
+    {
+     "code": 76532077,
+     "rarity": "common"
+    },
+    {
+     "code": 36361633,
+     "rarity": "common"
+    },
+    {
+     "code": 12607053,
+     "rarity": "common"
+    },
+    {
+     "code": 83968380,
+     "rarity": "common"
+    },
+    {
+     "code": 37576645,
+     "rarity": "common"
+    },
+    {
+     "code": 77414722,
+     "rarity": "rare"
+    },
+    {
+     "code": 3819470,
+     "rarity": "common"
+    },
+    {
+     "code": 64697231,
+     "rarity": "common"
+    },
+    {
+     "code": 15800838,
+     "rarity": "common"
+    },
+    {
+     "code": 51452091,
+     "rarity": "common"
+    },
+    {
+     "code": 55773067,
+     "rarity": "common"
+    },
+    {
+     "code": 94192409,
+     "rarity": "common"
+    },
+    {
+     "code": 18807108,
+     "rarity": "common"
+    },
+    {
+     "code": 77754944,
+     "rarity": "common"
+    },
+    {
+     "code": 43250041,
+     "rarity": "common"
+    },
+    {
+     "code": 14315573,
+     "rarity": "common"
+    },
+    {
+     "code": 36261276,
+     "rarity": "common"
+    }
+   ]
+  }
+ ]
+}

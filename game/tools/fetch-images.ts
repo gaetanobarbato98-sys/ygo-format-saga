@@ -9,7 +9,7 @@
  *                          public/cards/manifest.json  { codice_carta: id_immagine }
  * Le carte con ID speciali (versioni GOAT / pre-errata) usano l'immagine della carta originale (alias).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const phaseId = process.argv[2] ?? "goat";
@@ -21,17 +21,24 @@ const outDir = join(pub, "cards");
 mkdirSync(join(outDir, "small"), { recursive: true });
 
 const cards = JSON.parse(readFileSync(join(dataDir, "cards.json"), "utf-8"));
-const { pool } = JSON.parse(readFileSync(join(dataDir, "pool.json"), "utf-8"));
 const scripts: Record<string, string> = JSON.parse(readFileSync(join(dataDir, "scripts.json"), "utf-8"));
+const packs = JSON.parse(readFileSync(join(dataDir, "packs.json"), "utf-8"));
 
-// carte che possono comparire a schermo: il card pool + token e carte citate dagli script del pool
-const needed = new Set<number>(Object.keys(pool).map(Number));
-for (const code of Object.keys(pool)) {
+// Solo le carte che possono comparire a schermo: quelle delle bustine, dei mazzi avversari
+// (mazzi di riferimento) e i token che queste carte creano. Il card pool legale completo
+// serve solo per i controlli di legalita', non ha bisogno di immagini.
+const needed = new Set<number>();
+for (const p of packs.packs) for (const c of p.cards) needed.add(c.code);
+const refDir = join(pub, "decks", phaseId, "ref");
+if (existsSync(refDir)) for (const f of readdirSync(refDir).filter((f) => f.endsWith(".ydk")))
+  for (const line of readFileSync(join(refDir, f), "utf-8").split(/\r?\n/)) if (/^\d+$/.test(line.trim())) needed.add(Number(line.trim()));
+const TOKEN = 0x4000;
+for (const code of [...needed]) {
   const src = scripts[`c${code}.lua`];
   if (!src) continue;
   for (const m of src.matchAll(/\b(\d{5,9})\b/g)) {
     const c = Number(m[1]);
-    if (cards[c] && !needed.has(c)) needed.add(c);
+    if (cards[c] && cards[c].type & TOKEN) needed.add(c);
   }
 }
 const imageId = (code: number) => {

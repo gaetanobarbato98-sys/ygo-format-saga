@@ -15,7 +15,8 @@ import {
 import { DuelSession, toCoreCard, type SelectMessage } from "../engine/duel";
 import { describe, type LoadedPhase } from "../engine/data";
 import type { Deck } from "../engine/types";
-import { RandomBot } from "../ai/randomBot";
+import { RandomBot, type Agent } from "../ai/randomBot";
+import { SmartBot } from "../ai/smartBot";
 import { cardDetailHtml, cardEl, escapeHtml, isFaceDown, type CardInfo } from "./cards";
 
 const HUMAN = 0;
@@ -27,9 +28,21 @@ const REASONS: Record<number, string> = { 1: "Life Points a zero", 2: "Deck esau
 
 type Action = { label: string; response: OcgResponse };
 
+export interface DuelOptions {
+  opponentName: string;
+  opponentColor?: string;
+  /** errori dell'AI avversaria (0 = gioca al meglio) */
+  noise: number;
+  alwaysAskChain?: boolean;
+  aiDelayMs?: number;
+  /** chiamata a fine duello: vincitore (0 tu, 1 avversario, 2 pareggio) */
+  onEnd: (result: { winner: number; lp: [number, number]; turns: number }) => void;
+}
+
 export class DuelScreen {
   private duel: DuelSession;
-  private bot: RandomBot;
+  private bot: Agent;
+  private helper: RandomBot;
   private pending: SelectMessage | null = null;
   private botAttempt = 0;
   /** true quando l'avversario ha fatto qualcosa a cui potresti voler rispondere */
@@ -45,11 +58,13 @@ export class DuelScreen {
   private modalEl!: HTMLElement;
 
   constructor(host: HTMLElement, private core: OcgCoreSync, private data: LoadedPhase, decks: [Deck, Deck], seed: bigint,
-              private onExit: () => void) {
+              private opts: DuelOptions) {
     const rand = mulberry32(Number(seed % 2147483647n));
     const allCards = Object.values(data.cards).map(toCoreCard);
-    this.bot = new RandomBot(mulberry32(Number(seed % 999983n) + 3), () => allCards);
     this.duel = new DuelSession(core, data, decks, seed, rand);
+    this.bot = new SmartBot(1, this.duel, mulberry32(Number(seed % 999983n) + 3), opts.noise, () => allCards);
+    this.helper = new RandomBot(mulberry32(Number(seed % 7919n) + 5), () => allCards);
+    this.alwaysAskChain = !!opts.alwaysAskChain;
     this.root = host;
     this.buildLayout(decks);
     this.loop();
@@ -100,8 +115,7 @@ export class DuelScreen {
     if (!msg) return;
     this.render();
     if (msg.player !== HUMAN) {
-      if (msg.type === OcgMessageType.SELECT_IDLECMD && this.botAttempt === 0) this.bot.onNewTurn?.();
-      setTimeout(() => this.answer(this.bot.choose(msg, this.botAttempt)), isQuick(msg) ? 0 : 280);
+      setTimeout(() => this.answer(this.bot.choose(msg, this.botAttempt)), isQuick(msg) ? 0 : (this.opts.aiDelayMs ?? 280));
     } else {
       this.prompt(msg);
     }
@@ -114,7 +128,8 @@ export class DuelScreen {
   }
 
   private logEvent(e: OcgMessage) {
-    const who = (p: number) => (p === HUMAN ? "Tu" : "Avversario");
+    this.bot.observe?.(e);
+    const who = (p: number) => (p === HUMAN ? "Tu" : escapeHtml(this.opts.opponentName));
     const n = (c: number) => `<span class="cn" data-code="${c}">${escapeHtml(this.duel.name(c))}</span>`;
     switch (e.type) {
       case OcgMessageType.CHAINING: this.chainDepth++; break;
@@ -126,7 +141,7 @@ export class DuelScreen {
       this.responseWindow = true;
     switch (e.type) {
       case OcgMessageType.NEW_TURN:
-        this.bot.onNewTurn();
+        this.bot.onNewTurn?.();
         this.log(`<hr><b>Turno ${this.duel.turn}</b> — ${who(e.player)}`);
         break;
       case OcgMessageType.SUMMONING: this.log(`${who(e.controller)}: Evocazione Normale di ${n(e.code)}`); break;
@@ -191,7 +206,8 @@ export class DuelScreen {
       );
       const lp = document.createElement("div");
       lp.className = "lp";
-      lp.innerHTML = `<span>${p === HUMAN ? "TU" : "AVVERSARIO"}</span><b>${this.duel.lp[p]}</b>`;
+      lp.innerHTML = `<span>${p === HUMAN ? "TU" : escapeHtml(this.opts.opponentName.toUpperCase())}</span><b>${this.duel.lp[p]}</b>`;
+      if (p !== HUMAN && this.opts.opponentColor) lp.style.borderTop = `3px solid ${this.opts.opponentColor}`;
       const board = document.createElement("div");
       board.className = "board";
       board.append(...(p === HUMAN ? [mRow, sRow] : [sRow, mRow]));
@@ -304,7 +320,7 @@ export class DuelScreen {
     const quit = document.createElement("button");
     quit.className = "ghost";
     quit.textContent = "Abbandona";
-    quit.onclick = () => { this.duel.destroy(); this.onExit(); };
+    quit.onclick = () => { if (confirm("Abbandonare il duello? Conta come sconfitta.")) this.finish(1); };
     this.barEl.append(quit);
   }
 
@@ -358,7 +374,7 @@ export class DuelScreen {
         return this.ask("Dichiara un numero", msg.options.map((o, i) => [String(o), { type: OcgResponseType.ANNOUNCE_NUMBER, value: i }]));
       default:
         // posizioni sul campo, ordinamenti, segnalini, dichiarazioni rare: per ora scelta automatica
-        return this.answer(this.bot.choose(msg, 0));
+        return this.answer(this.helper.choose(msg, 0));
     }
   }
 
@@ -441,13 +457,22 @@ export class DuelScreen {
     setTimeout(() => t.remove(), 2200);
   }
 
+  private finished = false;
+  private finish(winner: number) {
+    if (this.finished) return;
+    this.finished = true;
+    const result = { winner, lp: [...this.duel.lp] as [number, number], turns: this.duel.turn };
+    this.duel.destroy();
+    this.opts.onEnd(result);
+  }
+
   private showEnd() {
     const w = this.duel.winner;
     const title = w === HUMAN ? "Hai vinto!" : w === 1 ? "Hai perso" : "Pareggio";
     this.modalEl.innerHTML = `<div class="box"><h2>${title}</h2><p>${REASONS[this.duel.winReason] ?? ""} · ${this.duel.turn} turni</p><div class="opts"></div></div>`;
     const b = document.createElement("button");
-    b.textContent = "Torna al menu";
-    b.onclick = () => { this.duel.destroy(); this.onExit(); };
+    b.textContent = "Continua";
+    b.onclick = () => this.finish(w ?? 2);
     this.modalEl.querySelector(".opts")!.append(b);
     this.modalEl.classList.remove("hidden");
   }

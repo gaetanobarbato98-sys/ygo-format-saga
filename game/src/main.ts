@@ -1,45 +1,32 @@
 import createCore from "ocgcore-wasm";
-import { loadPhase, type LoadedPhase } from "./engine/data";
-import { parseYdk, validateDeck } from "./engine/deck";
+import { loadPhase } from "./engine/data";
+import { parseYdk } from "./engine/deck";
 import type { Deck } from "./engine/types";
-import { DuelScreen } from "./ui/game";
+import { GameApp } from "./ui/app";
 import "./ui/style.css";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
+const BASE = import.meta.env.BASE_URL;
+const json = (p: string) => fetch(`${BASE}${p}`).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
 
 async function main() {
   app.innerHTML = `<div class="loading">Caricamento del motore e delle carte…</div>`;
-  const [core, data, index] = await Promise.all([
-    createCore({ sync: true }),
-    loadPhase("goat"),
-    fetch(`${import.meta.env.BASE_URL}decks/index.json`).then((r) => r.json()),
+  const phase = "goat";
+  const [core, data, packs, campaign, characters] = await Promise.all([
+    createCore({ sync: true }), loadPhase(phase), json(`data/${phase}/packs.json`),
+    json(`campaign/${phase}.json`), json(`campaign/${phase}.characters.json`),
   ]);
-  const decks: Deck[] = await Promise.all(index.goat.map(async (d: { file: string; name: string }) =>
-    parseYdk(await (await fetch(`${import.meta.env.BASE_URL}decks/goat/${d.file}`)).text(), d.name)));
-  showMenu(core, data, decks);
-}
-
-function showMenu(core: Awaited<ReturnType<typeof createCore>>, data: LoadedPhase, decks: Deck[]) {
-  const opts = decks.map((d, i) => `<option value="${i}">${d.name}</option>`).join("");
-  app.innerHTML = `
-    <div class="menu-screen">
-      <h1>YGO Format Saga</h1>
-      <p class="era">Capitolo 1 · ${data.phase.name}</p>
-      <p class="sub">Prototipo M0: duello contro il bot di test, regole e banlist del 2005.</p>
-      <label>Il tuo mazzo <select id="d0">${opts}</select></label>
-      <label>Mazzo avversario <select id="d1">${opts}</select></label>
-      <div id="err" class="err"></div>
-      <button id="go">Inizia il duello</button>
-    </div>`;
-  (app.querySelector("#d1") as HTMLSelectElement).value = String(Math.min(1, decks.length - 1));
-  app.querySelector<HTMLButtonElement>("#go")!.onclick = () => {
-    const d0 = decks[Number((app.querySelector("#d0") as HTMLSelectElement).value)];
-    const d1 = decks[Number((app.querySelector("#d1") as HTMLSelectElement).value)];
-    const errors = [...validateDeck(d0, data), ...validateDeck(d1, data)];
-    if (errors.length) { app.querySelector("#err")!.textContent = errors.join(" · "); return; }
-    const seed = BigInt(Math.floor(Math.random() * 2 ** 31)) + 1n;
-    new DuelScreen(app, core, data, [d0, d1], seed, () => showMenu(core, data, decks));
-  };
+  const refNames = new Set<string>();
+  for (const ch of Object.values(characters) as any[]) {
+    if (ch?.deck?.ref) refNames.add(ch.deck.ref);
+    if (ch?.deck?.prefer) refNames.add(ch.deck.prefer);
+  }
+  const refs: Record<string, Deck> = {};
+  await Promise.all([...refNames].map(async (n) => {
+    refs[n] = parseYdk(await (await fetch(`${BASE}decks/${phase}/ref/${n}.ydk`)).text(), n);
+  }));
+  const game = new GameApp(app, { core, data, packs, campaign, characters, refs });
+  if (location.hash === "#debug") (window as any).__game = game; // solo per i test automatici
 }
 
 main().catch((e) => { app.innerHTML = `<pre class="err">${e?.stack ?? e}</pre>`; console.error(e); });

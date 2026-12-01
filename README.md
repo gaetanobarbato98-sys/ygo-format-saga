@@ -6,7 +6,16 @@ Pendulum 2015, Link 2018). Ogni fase ha il suo card pool, la sua banlist e le su
 
 > Yu-Gi-Oh! è un marchio di Shueisha e Konami. Questo progetto non è affiliato né approvato da loro.
 
-## Stato: M0, prototipo tecnico
+## Stato: M3 (capitolo Goat giocabile)
+
+- **Capitolo 1 · 2005**: 5 bustine iniziali, mappa a 5 luoghi, 13 avversari originali, rivale, Torneo Regionale con boss.
+- Negozio di bustine, mercante di singole, deck editor con controllo banlist, salvataggi automatici.
+- AI avversaria euristica (vince ~90% contro un bot casuale) con difficolta' per personaggio.
+- Personaggi sostituibili: metti `game/public/characters/<id>.png` per avere il ritratto.
+
+Strumenti di bilanciamento: `npm run sim`, `npm run pack-sim`, `npx tsx tools/campaign-check.ts goat`.
+
+## Storia: M0, prototipo tecnico
 
 Piattaforma scelta: **TypeScript + ocgcore in WebAssembly** ([ocgcore-wasm](https://github.com/n1xx1/ocgcore-wasm)).
 Lo stesso motore gira nel browser (gioco) e in Node (simulazioni e test); per PC e Android

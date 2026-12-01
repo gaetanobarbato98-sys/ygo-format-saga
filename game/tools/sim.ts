@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { DuelSession } from "../src/engine/duel.ts";
 import { parseYdk, validateDeck } from "../src/engine/deck.ts";
-import { RandomBot } from "../src/ai/randomBot.ts";
+import { RandomBot, type Agent } from "../src/ai/randomBot.ts";
+import { SmartBot } from "../src/ai/smartBot.ts";
 import { toCoreCard } from "../src/engine/duel.ts";
 import type { PhaseData } from "../src/engine/types.ts";
 
@@ -19,6 +20,8 @@ const [phaseId, deckA, deckB] = args.filter((a, i) => !a.startsWith("--") && !ar
 const games = Number(flag("--games") ?? 1);
 const seed0 = BigInt(flag("--seed") ?? Math.floor(Math.random() * 1e9));
 const showLog = args.includes("--log");
+const aiKinds = [flag("--p0") ?? "random", flag("--p1") ?? "random"];
+const noise = Number(flag("--noise") ?? 0);
 
 const dataDir = resolve(import.meta.dirname, "../public/data", phaseId);
 const load = (f: string) => JSON.parse(readFileSync(join(dataDir, f), "utf-8"));
@@ -39,6 +42,7 @@ function mulberry32(a: number) {
 
 const REASONS: Record<number, string> = { 1: "LP a zero", 2: "deck finito", 0x10: "Exodia" };
 const wins = new Map<string, number>();
+const label = (i: number) => `${decks[i].name}${aiKinds[0] !== aiKinds[1] ? `[${aiKinds[i]}]` : ""}`;
 const t0 = performance.now();
 let totalRetry = 0;
 const missing = new Set<string>();
@@ -47,13 +51,17 @@ const errors = new Set<string>();
 for (let g = 0; g < games; g++) {
   const seed = seed0 + BigInt(g);
   const rand = mulberry32(Number(seed % 2147483647n));
-  const bots = [new RandomBot(mulberry32(Number(seed % 1000003n) + 1), () => allCards), new RandomBot(mulberry32(Number(seed % 999983n) + 2), () => allCards)];
   const duel = new DuelSession(core, data, [decks[0], decks[1]], seed, rand);
+  const bots: Agent[] = aiKinds.map((kind, p) => {
+    const r = mulberry32(Number(seed % 1000003n) + 1 + p * 7919);
+    return kind === "smart" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards) : new RandomBot(r, () => allCards);
+  });
   let attempt = 0, retries = 0, last: any = null;
   while (true) {
     const step = duel.advance();
     for (const ev of step.events) {
-      if (ev.type === OcgMessageType.NEW_TURN) bots.forEach((b) => b.onNewTurn());
+      bots.forEach((b) => b.observe?.(ev));
+      if (ev.type === OcgMessageType.NEW_TURN) bots.forEach((b) => b.onNewTurn?.());
       if (!showLog) continue;
       if (ev.type === OcgMessageType.NEW_TURN) console.log(`\n=== Turno ${duel.turn} - G${ev.player} (LP ${duel.lp.join(" / ")}) ===`);
       else if (ev.type === OcgMessageType.SUMMONING || ev.type === OcgMessageType.SPSUMMONING) console.log(`  G${ev.controller} evoca${ev.type === OcgMessageType.SPSUMMONING ? " specialmente" : ""}: ${duel.name(ev.code)}`);
@@ -72,7 +80,7 @@ for (let g = 0; g < games; g++) {
   totalRetry += retries;
   duel.missingScripts.forEach((s) => missing.add(s));
   duel.errors.forEach((e) => errors.add(e));
-  const w = duel.winner === 0 || duel.winner === 1 ? decks[duel.winner].name : "pareggio";
+  const w = duel.winner === 0 || duel.winner === 1 ? label(duel.winner) : "pareggio";
   wins.set(w, (wins.get(w) ?? 0) + 1);
   if (games <= 20 || showLog)
     console.log(`[seed ${seed}] vince ${w} (${REASONS[duel.winReason] ?? duel.winReason}) in ${duel.turn} turni, LP ${duel.lp.join("/")}`);

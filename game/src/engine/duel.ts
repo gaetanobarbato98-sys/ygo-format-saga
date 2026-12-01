@@ -65,6 +65,18 @@ export function shuffled<T>(arr: T[], rand: () => number): T[] {
   return a;
 }
 
+/** Informazioni pubbliche su una carta (quelle che un giocatore puo' vedere). */
+export interface CardView {
+  code: number;
+  position: number;
+  attack: number;
+  defense: number;
+  level: number;
+  sequence: number;
+}
+
+const QUERY_FLAGS = 1 | 2 | 16 | 256 | 512; // code, position, level, attack, defense (TYPE va in errore in ocgcore-wasm 0.1.7)
+
 export class DuelSession {
   readonly handle: OcgDuelHandle;
   lp: [number, number] = [8000, 8000];
@@ -152,6 +164,22 @@ export class DuelSession {
       case OcgMessageType.LPUPDATE: this.lp[msg.player] = msg.lp; break;
       case OcgMessageType.WIN: this.winner = msg.player; this.winReason = msg.reason; break;
     }
+  }
+
+  /** Carte in una zona. Con `viewer` le carte coperte/segrete dell'avversario restano anonime (code 0). */
+  query(player: 0 | 1, location: OcgLocation, viewer?: 0 | 1): (CardView | null)[] {
+    const raw = this.core.duelQueryLocation(this.handle, { flags: QUERY_FLAGS as any, controller: player, location }) as any[];
+    return raw.map((c, sequence) => {
+      if (!c) return null;
+      const v: CardView = { code: c.code ?? 0, position: c.position ?? 1, attack: c.attack ?? 0, defense: c.defense ?? 0, level: c.level ?? 0, sequence };
+      const secret = location === OcgLocation.HAND || location === OcgLocation.DECK || location === OcgLocation.EXTRA || (v.position & 0xa) !== 0;
+      if (viewer !== undefined && viewer !== player && secret) v.code = 0;
+      return v;
+    });
+  }
+
+  count(player: 0 | 1, location: OcgLocation) {
+    return this.core.duelQueryCount(this.handle, player, location);
   }
 
   name(code: number) {

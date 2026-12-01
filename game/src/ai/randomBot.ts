@@ -17,6 +17,8 @@ import type { SelectMessage } from "../engine/duel";
 export interface Agent {
   choose(msg: SelectMessage, attempt: number): OcgResponse;
   onNewTurn?(): void;
+  /** riceve gli eventi del duello (evocazioni, attacchi, suggerimenti del core...) */
+  observe?(event: import("ocgcore-wasm").OcgMessage): void;
 }
 
 function combos(n: number, k: number): number[][] {

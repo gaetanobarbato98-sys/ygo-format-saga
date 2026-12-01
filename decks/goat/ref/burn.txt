@@ -1,0 +1,33 @@
+// Burn - BOZZA dalle carte citate da goatformat.com (liste d'esempio solo in immagine) + Giant Rat/Injection Fairy Lily
+#main
+3 Des Koala
+3 Stealth Bird
+2 Giant Rat
+1 Injection Fairy Lily
+1 Exiled Force
+1 Sangan
+1 Spirit Reaper
+1 Cyber Jar
+1 Pot of Greed
+1 Graceful Charity
+1 Delinquent Duo
+2 Tremendous Fire
+1 Wave-Motion Cannon
+1 Level Limit - Area B
+2 Book of Moon
+1 Scapegoat
+1 Swords of Revealing Light
+1 Mystical Space Typhoon
+1 Ring of Destruction
+1 Magic Cylinder
+1 Ceasefire
+2 Secret Barrel
+3 Just Desserts
+2 Ojama Trio
+1 Nightmare Wheel
+1 Mirror Force
+1 Solemn Judgment
+1 Dust Tornado
+
+1 Morphing Jar
+#extra

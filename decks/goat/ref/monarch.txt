@@ -1,0 +1,36 @@
+// Monarch - BOZZA dalle carte chiave citate da goatformat.com (la lista d'esempio e' solo un'immagine)
+#main
+2 Thestalos the Firestorm Monarch
+2 Mobius the Frost Monarch
+2 Zaborg the Thunder Monarch
+1 Granmarg the Rock Monarch
+2 Dekoichi the Battlechanted Locomotive
+1 Big Shield Gardna
+1 Spirit Reaper
+2 Gravekeeper's Spy
+1 Legendary Jujitsu Master
+1 Sangan
+1 Breaker the Magical Warrior
+1 Tribe-Infecting Virus
+1 Exiled Force
+1 D.D. Warrior Lady
+2 Soul Exchange
+1 Brain Control
+1 Creature Swap
+1 Enemy Controller
+1 Scapegoat
+1 Pot of Greed
+1 Graceful Charity
+1 Delinquent Duo
+1 Snatch Steal
+1 Premature Burial
+1 Heavy Storm
+1 Mystical Space Typhoon
+1 Nobleman of Crossout
+1 Mirror Force
+1 Ring of Destruction
+1 Torrential Tribute
+1 Call of the Haunted
+2 Sakuretsu Armor
+1 Book of Moon
+#extra

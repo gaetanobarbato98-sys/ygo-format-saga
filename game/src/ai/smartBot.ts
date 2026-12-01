@@ -34,6 +34,7 @@ type Role =
   | "onSummon"    // risposta a un'evocazione avversaria
   | "negate"      // Solemn Judgment / Magic Jammer: risposta a evocazioni o attivazioni
   | "holdQuick"   // Scapegoat, Book of Moon: da tenere per il turno avversario
+  | "burn"        // trappole che fanno danno: nel turno avversario, appena possibile
   | "never";      // non attivare di propria iniziativa
 
 const ROLES: Record<string, Role> = {
@@ -51,6 +52,12 @@ const ROLES: Record<string, Role> = {
   "compulsory evacuation device": "onSummon", "widespread ruin": "onAttack",
   "solemn judgment": "negate", "magic jammer": "negate", "seven tools of the bandit": "negate",
   "scapegoat": "holdQuick", "book of moon": "holdQuick",
+  // Burn / Reasoning Gate / Monarch / Earth
+  "tremendous fire": "draw", "wave-motion cannon": "draw", "level limit - area b": "draw", "swords of revealing light": "draw",
+  "gaia power": "draw", "monster gate": "draw", "reasoning": "draw", "dimension fusion": "draw", "return from the different dimension": "draw",
+  "giant trunade": "massST", "soul exchange": "steal", "brain control": "steal",
+  "just desserts": "burn", "secret barrel": "burn", "ceasefire": "burn", "ojama trio": "burn", "nightmare wheel": "onAttack",
+  "trap dustshoot": "never",
 };
 
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, FLIP: 0x200000, EXTRA: 0x40 | 0x2000 | 0x800000 | 0x4000000, QUICK: 0x10000, EQUIP: 0x40000 };
@@ -125,6 +132,7 @@ export class SmartBot implements Agent {
       case "onSummon": return !inOwnTurn && this.window.summon;
       case "negate": return !inOwnTurn && (this.window.summon || this.window.chain);
       case "holdQuick": return !inOwnTurn && (this.window.attack || this.window.endPhase);
+      case "burn": return !inOwnTurn;
       case "never": return false;
       default: return true; // effetti di mostri e carte sconosciute: in genere conviene usarli
     }
@@ -254,7 +262,7 @@ export class SmartBot implements Agent {
       const role = this.role(c.code);
       const d = this.card(c.code);
       const isTrap = d && d.type & T.TRAP;
-      if ((isTrap || role === "holdQuick" || role === "stRemoval" || role === "revive") && this.spells(this.me).length < 5) {
+      if ((isTrap || role === "holdQuick" || role === "stRemoval" || role === "revive" || role === "burn") && this.spells(this.me).length < 5) {
         const key = k("sset", c);
         if (fresh(key)) return act(SelectIdleCMDAction.SELECT_SPELL_SET, i, key);
       }

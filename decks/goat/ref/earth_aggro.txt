@@ -1,0 +1,33 @@
+// Earth Aggro - dalle liste Goat su Dueling Nexus (Gilasaurus, Granmarg, Gigantes, Giant Rat) e dalla guida (Lily, Gaia Power, Smashing Ground, Trap Dustshoot)
+#main
+2 Gilasaurus
+2 Granmarg the Rock Monarch
+3 Gigantes
+3 Giant Rat
+3 Goblin Attack Force
+1 Injection Fairy Lily
+1 Exiled Force
+1 D.D. Warrior Lady
+1 Breaker the Magical Warrior
+1 Tribe-Infecting Virus
+1 Jinzo
+1 Pot of Greed
+1 Graceful Charity
+1 Delinquent Duo
+1 Snatch Steal
+1 Premature Burial
+1 Heavy Storm
+1 Mystical Space Typhoon
+1 Smashing Ground
+2 Nobleman of Crossout
+1 Book of Moon
+1 Enemy Controller
+1 Gaia Power
+1 Mirror Force
+1 Ring of Destruction
+1 Torrential Tribute
+1 Call of the Haunted
+2 Sakuretsu Armor
+1 Trap Dustshoot
+1 Mystic Swordsman LV2
+#extra

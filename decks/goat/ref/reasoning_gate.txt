@@ -1,0 +1,32 @@
+// Reasoning Gate Combo - scheletro da goatformat.com (Scapegoat 3 e Metamorphosis 3 come indicato) + completamento
+#main
+1 Dark Magician of Chaos
+1 Black Luster Soldier - Envoy of the Beginning
+3 Chaos Sorcerer
+1 Jinzo
+2 Sacred Crane
+3 Monster Gate
+3 Reasoning
+3 Dimension Fusion
+1 Pot of Greed
+1 Graceful Charity
+1 Heavy Storm
+1 Giant Trunade
+1 Premature Burial
+3 Scapegoat
+3 Metamorphosis
+// completamento
+1 Sangan
+1 Breaker the Magical Warrior
+1 Tribe-Infecting Virus
+1 Magician of Faith
+1 D.D. Warrior Lady
+1 Exiled Force
+1 Card Destruction
+1 Delinquent Duo
+1 Snatch Steal
+1 Mystical Space Typhoon
+1 Mirror Force
+1 Ring of Destruction
+#extra
+2 Thousand-Eyes Restrict

@@ -1,0 +1,10 @@
+{
+  "id": "goat",
+  "name": "Goat Format (aprile 2005)",
+  "year": 2005,
+  "duel_mode": "GOAT",
+  "lflist": { "file": "LFLists/GOAT.lflist.conf", "section": "2005.4 GOAT" },
+  "core_lib": "ygopro-core/build/libocgcore.so",
+  "databases": ["BabelCDB/goat-entries.cdb", "BabelCDB/cards.cdb", "BabelCDB/cards-unofficial.cdb"],
+  "script_dirs": ["CardScripts", "CardScripts/goat", "CardScripts/pre-errata", "CardScripts/official", "CardScripts/unofficial"]
+}

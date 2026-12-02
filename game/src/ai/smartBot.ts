@@ -33,7 +33,8 @@ type Role =
   | "onAttack"    // risposta a un attacco avversario
   | "onSummon"    // risposta a un'evocazione avversaria
   | "negate"      // Solemn Judgment / Magic Jammer: risposta a evocazioni o attivazioni
-  | "holdQuick"   // Scapegoat, Book of Moon: da tenere per il turno avversario
+  | "holdQuick"   // Scapegoat: da tenere per il turno avversario
+  | "moon"        // Book of Moon: solo con un bersaglio avversario scoperto che valga la carta
   | "burn"        // trappole che fanno danno: nel turno avversario, appena possibile
   | "dimFusion"   // Dimension Fusion: solo se abbiamo piu' mostri banditi dell'avversario
   | "never";      // non attivare di propria iniziativa
@@ -52,7 +53,7 @@ const ROLES: Record<string, Role> = {
   "torrential tribute": "onSummon", "bottomless trap hole": "onSummon", "trap hole": "onSummon", "ring of destruction": "onSummon",
   "compulsory evacuation device": "onSummon", "widespread ruin": "onAttack",
   "solemn judgment": "negate", "magic jammer": "negate", "seven tools of the bandit": "negate",
-  "scapegoat": "holdQuick", "book of moon": "holdQuick",
+  "scapegoat": "holdQuick", "book of moon": "moon",
   // Burn / Reasoning Gate / Monarch / Earth
   "tremendous fire": "draw", "wave-motion cannon": "draw", "level limit - area b": "draw", "swords of revealing light": "draw",
   "gaia power": "draw", "monster gate": "draw", "reasoning": "draw", "dimension fusion": "dimFusion", "return from the different dimension": "draw",
@@ -70,6 +71,9 @@ const KEY_SPELLS = new Set(["Pot of Greed", "Graceful Charity", "Snatch Steal", 
   "Call of the Haunted", "Delinquent Duo", "Creature Swap", "Brain Control", "Soul Exchange", "Monster Gate", "Reasoning",
   "Dimension Fusion", "Card Destruction", "Giant Trunade", "Wave-Motion Cannon", "Level Limit - Area B"]);
 
+/** effetti che girano un mostro coperto: il bersaglio va scelto a mano */
+const FACE_DOWN_EFFECTS = new Set(["Tsukuyomi", "Book of Moon", "Guardian Sphinx", "Stealth Bird"]);
+
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, FLIP: 0x200000, EXTRA: 0x40 | 0x2000 | 0x800000 | 0x4000000, QUICK: 0x10000, EQUIP: 0x40000 };
 const NEGATIVE_HINTS = new Set([500, 501, 502, 503, 504, 505, 507, 519, 521]); // tributo, scarta, distruggi, bandisci, cimitero, mano, deck...
 const POSITIVE_HINTS = new Set([506, 508, 509, 510, 527, 529, 573]);
@@ -85,8 +89,13 @@ export class SmartBot implements Agent {
   /** ultima carta evocata / attivata dall'avversario (per decidere se vale una risposta costosa) */
   private oppSummoned = 0;
   private oppChained = 0;
+  /** carta nostra di cui sta risolvendo l'effetto (per scegliere i bersagli giusti) */
+  private myEffect = 0;
+  /** mostro avversario che sta attaccando (per Book of Moon & co.) */
+  private oppAttacker = -1;
   /** registro delle decisioni discutibili, per l'analisi automatica (tools/ai-audit.ts) */
-  audit = { tributeLoss: [] as string[], defenseSets: 0, summons: 0, attackSets: 0, suicideAttacks: 0, attacks: 0, vetoed: 0 };
+  audit = { tributeLoss: [] as string[], defenseSets: 0, summons: 0, attackSets: 0, suicideAttacks: 0, attacks: 0, vetoed: 0,
+    faceDown: { opp: 0, ownFlip: 0, self: 0, ownOther: 0 }, tsukuFlipNoTarget: 0 };
   private triedThisTurn = new Set<string>();
 
   constructor(private me: 0 | 1, private duel: DuelSession, private rand: () => number, private noise = 0,
@@ -161,10 +170,10 @@ export class SmartBot implements Agent {
     const opp = 1 - this.me;
     switch (e.type) {
       case OcgMessageType.HINT: if (e.hint_type === 3 && e.player === this.me) this.lastHint = Number(e.hint); break;
-      case OcgMessageType.ATTACK: if (e.card.controller === opp) this.window.attack = true; break;
+      case OcgMessageType.ATTACK: if (e.card.controller === opp) { this.window.attack = true; this.oppAttacker = e.card.sequence; } break;
       case OcgMessageType.SUMMONING: case OcgMessageType.SPSUMMONING: case OcgMessageType.FLIPSUMMONING:
-        if (e.controller === opp) { this.window.summon = true; this.oppSummoned = e.code; } break;
-      case OcgMessageType.CHAINING: if (e.controller === opp) { this.window.chain = true; this.oppChained = e.code; } break;
+        if (e.controller === opp) { this.window.summon = true; this.oppSummoned = e.code; } else this.myEffect = e.code; break;
+      case OcgMessageType.CHAINING: if (e.controller === opp) { this.window.chain = true; this.oppChained = e.code; } else this.myEffect = e.code; break;
       case OcgMessageType.NEW_PHASE: if (this.duel.turnPlayer === opp && e.phase === 0x200) this.window.endPhase = true; break;
       case OcgMessageType.NEW_TURN: this.window = { attack: false, summon: false, chain: false, endPhase: false }; break;
     }
@@ -217,6 +226,13 @@ export class SmartBot implements Agent {
         return false;
       }
       case "holdQuick": return !inOwnTurn && (this.window.attack || this.window.endPhase);
+      case "moon": {
+        const targets = oppMon.filter((c) => this.faceUp(c) && !this.isToken(c.code));
+        if (!targets.length) return false;
+        if (!inOwnTurn && this.window.attack) return targets.some((c) => c.sequence === this.oppAttacker);
+        const big = targets.some((c) => this.value(c.code, c) >= 1900 || KEY_MONSTERS.has(this.duel.name(c.code)));
+        return big && (inOwnTurn || this.window.endPhase);
+      }
       case "burn": return !inOwnTurn;
       case "dimFusion": {
         const ban = (p: 0 | 1) => (this.duel.query(p, OcgLocation.REMOVED, this.me).filter((c) => c && c.code && ((this.card(c.code)?.type ?? 0) & T.MONSTER) && (c.position & 0x5)) as CardView[]).length;
@@ -251,6 +267,7 @@ export class SmartBot implements Agent {
           else if (role && this.conditionOk(role, inOwn)) pick = i;
         });
         if (msg.forced && pick === null) pick = 0;
+        if (pick !== null) this.myEffect = msg.selects[pick].code;
         this.window = { attack: false, summon: false, chain: false, endPhase: false };
         return { type: OcgResponseType.SELECT_CHAIN, index: pick };
       }
@@ -275,6 +292,8 @@ export class SmartBot implements Agent {
           }).sort((a, b) => Number(b.beat) - Number(a.beat) || (a.beat ? b.v - a.v : a.v - b.v));
           return { type: OcgResponseType.SELECT_CARD, indicies: [opts[0].i] };
         }
+        const fd = this.faceDownTarget(msg.selects);
+        if (fd !== null) return { type: OcgResponseType.SELECT_CARD, indicies: [fd] };
         const idx = this.rankSelection(msg.selects, msg.min, msg.max);
         return { type: OcgResponseType.SELECT_CARD, indicies: idx };
       }
@@ -291,6 +310,44 @@ export class SmartBot implements Agent {
       }
       default: return null;
     }
+  }
+
+  /**
+   * Tsukuyomi / Book of Moon: girano un mostro coperto. Bersaglio giusto:
+   * 1) il mostro avversario scoperto che conta di piu' (quello che sta attaccando, se c'e')
+   * 2) un nostro mostro Flip scoperto, per riusarne l'effetto (Magician of Faith)
+   * 3) solo se non c'e' altro, Tsukuyomi stessa (cosi' resta in campo invece di tornare in mano)
+   * Mai un nostro mostro forte.
+   */
+  private faceDownTarget(selects: { code: number; controller: number; location: number; sequence: number }[]): number | null {
+    const src = this.duel.name(this.myEffect);
+    if (!FACE_DOWN_EFFECTS.has(src) || ![514, 515, 528, 551].includes(this.lastHint)) return null;
+    if (!selects.length || !selects.every((c) => c.location === OcgLocation.MZONE)) return null;
+    const theirs = selects.map((c, i) => ({ c, i })).filter((x) => x.c.controller === this.opp);
+    if (theirs.length) {
+      const att = theirs.find((x) => x.c.sequence === this.oppAttacker && this.window.attack);
+      this.audit.faceDown.opp++;
+      if (att) return att.i;
+      return theirs.map((x) => {
+        const v = this.monsters(this.opp).find((m) => m.sequence === x.c.sequence);
+        const flipBonus = (this.card(x.c.code)?.type ?? 0) & T.FLIP ? -500 : 0; // un loro Flip girato coperto lo possono riusare
+        return { i: x.i, v: this.value(x.c.code, v) + flipBonus };
+      }).sort((a, b) => b.v - a.v)[0].i;
+    }
+    const mine = selects.map((c, i) => ({ c, i, d: this.card(c.code) }));
+    const flip = mine.find((x) => x.d && x.d.type & T.FLIP);
+    if (flip) { this.audit.faceDown.ownFlip++; return flip.i; }
+    const self = mine.find((x) => this.duel.name(x.c.code) === src);
+    if (self) { this.audit.faceDown.self++; return self.i; }
+    this.audit.faceDown.ownOther++;
+    if (typeof process !== "undefined" && process.env?.AI_DEBUG) console.error("FD-OTHER", src, mine.map((x) => this.duel.name(x.c.code)).join(","), "turnPlayer", this.duel.turnPlayer === this.me ? "me" : "opp");
+    return mine.sort((a, b) => this.value(a.c.code) - this.value(b.c.code))[0].i;
+  }
+
+  /** C'e' un bersaglio che vale l'effetto di Tsukuyomi? */
+  private tsukuyomiHasTarget(): boolean {
+    if (this.monsters(this.opp).some((m) => this.faceUp(m) && !this.isToken(m.code))) return true;
+    return this.monsters(this.me).some((m) => this.faceUp(m) && ((this.card(m.code)?.type ?? 0) & T.FLIP));
   }
 
   /** Ordina i candidati secondo il suggerimento del core e prende i migliori. */
@@ -339,6 +396,7 @@ export class SmartBot implements Agent {
     const act = (action: SelectIdleCMDAction, index: number, key: string): OcgResponse => {
       this.triedThisTurn.add(key);
       const code = Number(key.split(":")[1]);
+      this.myEffect = code;
       if (action === SelectIdleCMDAction.SELECT_SUMMON) { this.audit.summons++; this.lastSummonCode = code; }
       if (action === SelectIdleCMDAction.SELECT_MONSTER_SET) {
         if (!((this.card(code)?.type ?? 0) & T.FLIP)) this.audit.defenseSets++;
@@ -387,6 +445,7 @@ export class SmartBot implements Agent {
     const gain = (code: number) => this.value(code) + (this.isMonarch(code) ? 700 : 0);
     const summons = msg.summons.map((c, i) => ({ c, i, atk: this.card(c.code)?.attack ?? 0, cost: tributeCost(c.code), g: gain(c.code) }))
       .filter((x) => x.cost === 0 || x.g > x.cost + 300)
+      .filter((x) => this.duel.name(x.c.code) !== "Tsukuyomi" || this.tsukuyomiHasTarget())
       .sort((a, b) => (b.g - b.cost) - (a.g - a.cost));
     const best = summons[0];
     const isFlip = (code: number) => !!((this.card(code)?.type ?? 0) & T.FLIP);
@@ -405,7 +464,7 @@ export class SmartBot implements Agent {
       const role = this.role(c.code);
       const d = this.card(c.code);
       const isTrap = d && d.type & T.TRAP;
-      if ((isTrap || role === "holdQuick" || role === "stRemoval" || role === "revive" || role === "burn") && this.spells(this.me).length < 5) {
+      if ((isTrap || role === "holdQuick" || role === "moon" || role === "stRemoval" || role === "revive" || role === "burn") && this.spells(this.me).length < 5) {
         const key = k("sset", c);
         if (fresh(key)) return act(SelectIdleCMDAction.SELECT_SPELL_SET, i, key);
       }
@@ -416,7 +475,8 @@ export class SmartBot implements Agent {
       if (!view) continue;
       const d = this.card(view.code);
       let want = false;
-      if (!this.faceUp(view)) want = !!(d && d.type & T.FLIP) || (d?.attack ?? 0) > oppBest;   // Evocazione per Scoprimento
+      if (!this.faceUp(view)) want = this.duel.name(view.code) === "Tsukuyomi" ? this.tsukuyomiHasTarget()
+        : !!(d && d.type & T.FLIP) || (d?.attack ?? 0) > oppBest;   // Evocazione per Scoprimento
       else if (this.isDef(view)) want = view.attack > oppBest || (oppEmpty && view.attack >= 1000);
       else want = view.attack < oppBest && view.defense > view.attack && !oppEmpty;             // troppo debole in attacco
       const key = k("pos", c);

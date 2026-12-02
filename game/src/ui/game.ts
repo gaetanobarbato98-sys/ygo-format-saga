@@ -37,17 +37,22 @@ export interface DuelOptions {
   aiDelayMs?: number;
   /** chiamata a fine duello: vincitore (0 tu, 1 avversario, 2 pareggio) */
   onEnd: (result: { winner: number; lp: [number, number]; turns: number }) => void;
+  /** solo per i test: anche il lato del giocatore lo gioca l'AI */
+  autoplay?: boolean;
 }
 
 export class DuelScreen {
   private duel: DuelSession;
   private bot: Agent;
   private helper: RandomBot;
+  private autoHuman: SmartBot | null = null;
   private pending: SelectMessage | null = null;
   private botAttempt = 0;
   /** true quando l'avversario ha fatto qualcosa a cui potresti voler rispondere */
   private responseWindow = false;
   private chainDepth = 0;
+  /** carte coperte avversarie che un effetto ti ha mostrato */
+  private revealed = new Set<string>();
   alwaysAskChain = false;
   private actionsByCard = new Map<string, Action[]>();
   private root: HTMLElement;
@@ -64,6 +69,7 @@ export class DuelScreen {
     this.duel = new DuelSession(core, data, decks, seed, rand);
     this.bot = new SmartBot(1, this.duel, mulberry32(Number(seed % 999983n) + 3), opts.noise, () => allCards);
     this.helper = new RandomBot(mulberry32(Number(seed % 7919n) + 5), () => allCards);
+    if (opts.autoplay) this.autoHuman = new SmartBot(0, this.duel, mulberry32(11), 0.05, () => allCards);
     this.alwaysAskChain = !!opts.alwaysAskChain;
     this.root = host;
     this.buildLayout(decks);
@@ -116,6 +122,10 @@ export class DuelScreen {
     this.render();
     if (msg.player !== HUMAN) {
       setTimeout(() => this.answer(this.bot.choose(msg, this.botAttempt)), isQuick(msg) ? 0 : (this.opts.aiDelayMs ?? 280));
+    } else if (this.autoHuman) {
+      this.prompt(msg); // mostra comunque la richiesta, poi risponde l'AI
+      const a = this.autoHuman;
+      setTimeout(() => { if (this.pending === msg) this.answer(a.choose(msg, step.retry ? 1 : 0)); }, this.opts.aiDelayMs ?? 280);
     } else {
       this.prompt(msg);
     }
@@ -129,8 +139,11 @@ export class DuelScreen {
 
   private logEvent(e: OcgMessage) {
     this.bot.observe?.(e);
+    this.autoHuman?.observe(e);
+    if (e.type === OcgMessageType.NEW_TURN) this.autoHuman?.onNewTurn();
     const who = (p: number) => (p === HUMAN ? "Tu" : escapeHtml(this.opts.opponentName));
     const n = (c: number) => `<span class="cn" data-code="${c}">${escapeHtml(this.duel.name(c))}</span>`;
+    if (e.type === OcgMessageType.CONFIRM_CARDS) this.showConfirmed(e.player, e.cards);
     switch (e.type) {
       case OcgMessageType.CHAINING: this.chainDepth++; break;
       case OcgMessageType.CHAIN_END: this.chainDepth = 0; break;
@@ -248,6 +261,29 @@ export class DuelScreen {
       el.onclick = (ev) => this.actionMenu(ev, actions);
     }
     return el;
+  }
+
+  /** Carte mostrate da un effetto: se le vedi tu, appaiono in sovrimpressione e nel log. */
+  private showConfirmed(viewer: number, cards: { code: number; controller: number; location: number; sequence: number }[]) {
+    const names = cards.map((c) => `<span class="cn" data-code="${c.code}">${escapeHtml(this.duel.name(c.code))}</span>`).join(", ");
+    if (viewer !== HUMAN) { this.log(`Mostri all'avversario: ${names}`); return; }
+    const foreign = cards.filter((c) => c.controller !== HUMAN);
+    if (!foreign.length) return;
+    foreign.forEach((c) => this.revealed.add(revealKey(c)));
+    const where = (c: { location: number }) => (c.location === OcgLocation.HAND ? "mano" : c.location === OcgLocation.DECK ? "deck" : "campo");
+    this.log(`<b>Carte rivelate</b> (${where(foreign[0])} avversaria): ${names}`);
+    document.querySelector(".reveal-overlay")?.remove();
+    const ov = document.createElement("div");
+    ov.className = "reveal-overlay";
+    ov.innerHTML = `<h3>Carte rivelate · ${where(foreign[0])} avversaria</h3><div class="cards"></div><p class="sub">clicca per chiudere</p>`;
+    for (const c of foreign) {
+      const el = cardEl({ code: c.code, position: 1 }, this.data);
+      el.onmouseenter = () => this.showDetail(c.code);
+      ov.querySelector(".cards")!.append(el);
+    }
+    ov.onclick = () => ov.remove();
+    document.body.append(ov);
+    setTimeout(() => ov.remove(), 6000);
   }
 
   private showDetail(code: number, info?: CardInfo) {
@@ -404,7 +440,8 @@ export class DuelScreen {
       const info = this.queryCard(c.controller, c.location as OcgLocation, c.sequence) ?? { code: c.code };
       // mai rivelare carte che il giocatore non puo' vedere: mano/deck avversari e carte coperte avversarie
       const onField = (c.location & (OcgLocation.MZONE | OcgLocation.SZONE)) !== 0;
-      const hidden = c.controller !== HUMAN && (c.location === OcgLocation.HAND || c.location === OcgLocation.DECK || (onField && isFaceDown(info.position)));
+      // le carte in mano/deck dell'avversario tra cui scegliere ti sono state rivelate dall'effetto (es. Trap Dustshoot)
+      const hidden = c.controller !== HUMAN && onField && isFaceDown(info.position) && !this.revealed.has(revealKey(c));
       const el = cardEl({ ...info, code: c.code, position: 1 }, this.data, hidden);
       if (!hidden) el.onmouseenter = () => this.showDetail(c.code);
       const lab = document.createElement("span");
@@ -478,6 +515,7 @@ export class DuelScreen {
   }
 }
 
+function revealKey(c: { controller: number; location: number; sequence: number }) { return `${c.controller}:${c.location}:${c.sequence}`; }
 function key(p: number, loc: number, seq: number) { return `${p}:${loc}:${seq}`; }
 function isQuick(msg: SelectMessage) {
   return msg.type === OcgMessageType.SELECT_CHAIN && !(msg as any).selects.length;

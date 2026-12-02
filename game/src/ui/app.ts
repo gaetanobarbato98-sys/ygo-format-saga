@@ -13,6 +13,7 @@ import { LOSS_CONSOLATION, SINGLE_PRICE, winReward } from "../game/economy";
 import { SaveManager } from "../game/save";
 import { cardDetailHtml, cardEl, cleanName, escapeHtml } from "./cards";
 import { DuelScreen } from "./game";
+import { DeckEditor } from "./deckEditor";
 
 const EXTRA = 0x40 | 0x2000 | 0x800000 | 0x4000000;
 const RARITY_LABEL: Record<Rarity, string> = { common: "Comune", rare: "Rara", super: "Super Rara", ultra: "Ultra Rara" };
@@ -64,11 +65,12 @@ export class GameApp {
   private hud() {
     return `<div class="hud"><span class="chapter">${escapeHtml(this.c.campaign.title)} · ${escapeHtml(this.c.campaign.subtitle)}</span>
       <span class="money">🪙 ${this.save.data.money}</span>
-      <button data-act="map" class="ghost">Mappa</button><button data-act="deck" class="ghost">Il mio mazzo</button></div>`;
+      <button data-act="map" class="ghost">Mappa</button><button data-act="shopnav" class="ghost">Negozio</button><button data-act="deck" class="ghost">Il mio mazzo</button></div>`;
   }
   private bindHud() {
     this.on('[data-act="map"]', () => this.map());
     this.on('[data-act="deck"]', () => this.deckEditor());
+    this.on('[data-act="shopnav"]', () => this.shop());
   }
 
   // ================================================================ titolo
@@ -178,15 +180,16 @@ export class GameApp {
     const svg = s.querySelector("svg")!;
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.setAttribute("preserveAspectRatio", "none");
-    camp.locations.forEach((loc, i) => {
-      const next = camp.locations[i + 1];
+    const path = camp.locations.filter((l) => !l.offPath);
+    path.forEach((loc, i) => {
+      const next = path[i + 1];
       if (next) svg.innerHTML += `<line x1="${loc.x}" y1="${loc.y}" x2="${next.x}" y2="${next.y}" />`;
     });
     for (const loc of camp.locations) {
       const unlocked = isUnlocked(loc.unlock, pr, camp);
-      const done = loc.opponents.every((o) => pr.beaten.includes(o));
+      const done = loc.opponents.length > 0 && loc.opponents.every((o) => pr.beaten.includes(o));
       const node = document.createElement("button");
-      node.className = `node ${unlocked ? "open" : "locked"} ${done ? "done" : ""} ${loc.tournament ? "boss" : ""}`;
+      node.className = `node ${unlocked ? "open" : "locked"} ${done ? "done" : ""} ${loc.tournament ? "boss" : ""} ${loc.shop ? "shop" : ""}`;
       node.style.left = `${loc.x}%`;
       node.style.top = `${loc.y}%`;
       node.innerHTML = `<span class="dot">${unlocked ? (done ? "✓" : loc.shop ? "🛒" : loc.tournament ? "🏆" : "⚔") : "🔒"}</span><span class="lbl">${escapeHtml(loc.name)}</span>`;
@@ -203,7 +206,7 @@ export class GameApp {
     const next = loc.tournament ? nextTournamentOpponent(loc, pr) : null;
     panel.innerHTML = `<h2>${escapeHtml(loc.name)}</h2><p class="sub">${escapeHtml(loc.desc)}</p>
       ${loc.shop ? `<button data-act="shop">Compra bustine</button>` : ""}
-      ${merchantOpen ? `<button data-act="merchant" class="ghost">Il mercante di singole</button>` : ""}
+      ${merchantOpen ? `<button data-act="merchant" class="ghost">Il mercante di singole</button>` : loc.shop ? `<p class="sub">Il mercante di singole arriverà più avanti nella storia.</p>` : ""}
       ${loc.tournament ? `<p class="sub">${next ? "Si gioca in ordine: vinci per passare al turno successivo." : "Torneo vinto!"}</p>` : ""}
       <div class="opponents"></div>`;
     const list = panel.querySelector(".opponents")!;
@@ -230,10 +233,12 @@ export class GameApp {
 
   // ================================================================ negozio e mercante
   private shop() {
-    const s = this.screen(`${this.hud()}<h2>Il Covo del Duellante · bustine</h2><p class="sub">Le bustine sono per categoria: per completare un mazzo serve un po' di tutto.</p>
+    const s = this.screen(`${this.hud()}<h2>La Bustina d'Oro · bustine</h2><p class="sub">Le bustine sono per categoria: per completare un mazzo serve un po' di tutto.</p>
       <div class="packs">${this.c.packs.packs.map((p) => `<div class="pack pack-${p.id}"><div class="art"></div><h3>${escapeHtml(p.name)}</h3>
-        <p>${p.cards.length} carte · ${p.price} 🪙</p><button data-buy="${p.id}" ${this.save.data.money >= p.price ? "" : "disabled"}>Compra</button></div>`).join("")}</div>`, "with-hud center");
+        <p>${p.cards.length} carte · ${p.price} 🪙</p><button data-buy="${p.id}" ${this.save.data.money >= p.price ? "" : "disabled"}>Compra</button></div>`).join("")}</div>
+      ${isUnlocked(this.c.campaign.merchant.unlock, this.progress, this.c.campaign) ? `<button data-act="merchant" class="ghost">Vai dal mercante di singole</button>` : ""}`, "with-hud center");
     this.bindHud();
+    this.on('[data-act="merchant"]', () => this.merchant());
     s.querySelectorAll<HTMLElement>("[data-buy]").forEach((b) => (b.onclick = () => this.openPacks([b.dataset.buy!], () => this.shop())));
   }
 
@@ -280,84 +285,16 @@ export class GameApp {
   // ================================================================ deck editor
   private deckEditor() {
     const pr = this.progress;
-    const deck: Deck = pr.deck ? { ...pr.deck, main: [...pr.deck.main], extra: [...pr.deck.extra] } : { name: "Il mio mazzo", main: [], extra: [] };
-    let filter = "all", query = "";
-    const cards = this.c.data.cards;
-    const s = this.screen(`${this.hud()}<div class="editor"><section class="coll"><div class="filters">
-        <button data-f="all">Tutte</button><button data-f="m">Mostri</button><button data-f="s">Magie</button><button data-f="t">Trappole</button><button data-f="x">Extra</button>
-        <input type="search" placeholder="Cerca per nome…"></div><div class="grid"></div></section>
-      <section class="deckcol"><div class="deckhead"><h3>Il mio mazzo</h3><span class="count"></span></div><div class="status"></div>
-        <div class="decklist"></div><div class="actions"><button data-act="auto" class="ghost">Costruisci per me</button><button data-act="save">Salva mazzo</button></div></section>
-      <aside class="detail"></aside></div>`, "with-hud");
+    if (!pr.decks?.length) { pr.decks = pr.deck ? [pr.deck] : []; pr.activeDeck = 0; }
+    this.screen(`${this.hud()}<div class="de-host"></div>`, "with-hud editor-screen");
     this.bindHud();
-    const grid = s.querySelector(".coll .grid")!;
-    const list = s.querySelector(".decklist")!;
-    const detail = s.querySelector("aside.detail")!;
-    const inDeck = (c: number) => deck.main.concat(deck.extra).filter((x) => x === c).length;
-    const isExtra = (c: number) => (cards[c].type & EXTRA) !== 0;
-    const kind = (c: number) => isExtra(c) ? "x" : cards[c].type & 1 ? "m" : cards[c].type & 2 ? "s" : "t";
-    const render = () => {
-      grid.innerHTML = "";
-      const codes = Object.keys(pr.collection).map(Number).filter((c) => cards[c] && pr.collection[c] > 0)
-        .filter((c) => (filter === "all" || kind(c) === filter) && cleanName(cards[c].name).toLowerCase().includes(query))
-        .sort((a, b) => kind(a).localeCompare(kind(b)) || cleanName(cards[a].name).localeCompare(cleanName(cards[b].name)));
-      for (const c of codes) {
-        const free = pr.collection[c] - inDeck(c);
-        const w = document.createElement("div");
-        w.className = `pickitem ${free > 0 ? "" : "used"}`;
-        const el = cardEl({ code: c, position: 1 }, this.c.data);
-        el.classList.add("rarity-" + (this.rarity[c] ?? "common"));
-        el.onmouseenter = () => (detail.innerHTML = cardDetailHtml(c, this.c.data));
-        const lab = document.createElement("span");
-        lab.textContent = `${free} / ${pr.collection[c]} disponibili`;
-        w.append(el, lab);
-        w.onclick = () => {
-          if (free <= 0) return;
-          if (isExtra(c)) { if (deck.extra.length < 15) deck.extra.push(c); } else if (deck.main.length < 60) deck.main.push(c);
-          render();
-        };
-        grid.append(w);
-      }
-      // lista del mazzo raggruppata
-      list.innerHTML = "";
-      const group = (title: string, codes: number[], from: number[]) => {
-        if (!codes.length) return;
-        const counts = new Map<number, number>();
-        codes.forEach((c) => counts.set(c, (counts.get(c) ?? 0) + 1));
-        const h = document.createElement("h4");
-        h.textContent = `${title} (${codes.length})`;
-        list.append(h);
-        [...counts].sort((a, b) => cleanName(cards[a[0]].name).localeCompare(cleanName(cards[b[0]].name))).forEach(([c, n]) => {
-          const row = document.createElement("div");
-          row.className = `deckrow r-${this.rarity[c] ?? "common"}`;
-          row.innerHTML = `<b>${n}×</b> ${escapeHtml(cleanName(cards[c].name))}`;
-          row.title = "Clicca per togliere una copia";
-          row.onmouseenter = () => (detail.innerHTML = cardDetailHtml(c, this.c.data));
-          row.onclick = () => { from.splice(from.indexOf(c), 1); render(); };
-          list.append(row);
-        });
-      };
-      group("Mostri", deck.main.filter((c) => kind(c) === "m"), deck.main);
-      group("Magie", deck.main.filter((c) => kind(c) === "s"), deck.main);
-      group("Trappole", deck.main.filter((c) => kind(c) === "t"), deck.main);
-      group("Extra Deck", deck.extra, deck.extra);
-      s.querySelector(".count")!.textContent = `${deck.main.length} + ${deck.extra.length}`;
-      const errs = validateDeck(deck, this.c.data);
-      s.querySelector(".status")!.innerHTML = errs.length ? `<span class="err">${errs.map(escapeHtml).join("<br>")}</span>` : `<span class="ok">Mazzo legale per ${escapeHtml(this.c.data.phase.name)} ✓</span>`;
-      s.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => b.classList.toggle("active", b.dataset.f === filter));
-    };
-    s.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f!; render(); }));
-    (s.querySelector("input") as HTMLInputElement).oninput = (e) => { query = (e.target as HTMLInputElement).value.toLowerCase(); render(); };
-    this.on('[data-act="auto"]', () => {
-      const d = autoBuild("Il mio mazzo", pr.collection, this.c.data, Object.values(this.c.refs), this.rarity);
-      deck.main = d.main; deck.extra = d.extra; render();
+    new DeckEditor({
+      host: this.root.querySelector(".de-host") as HTMLElement,
+      data: this.c.data, rarity: this.rarity, collection: pr.collection, refs: this.c.refs,
+      decks: pr.decks, active: pr.activeDeck ?? 0,
+      onSave: (decks, active) => { pr.decks = decks; pr.activeDeck = active; pr.deck = decks[active]; this.save.persist(); },
+      toast: (t) => this.toast(t),
     });
-    this.on('[data-act="save"]', () => {
-      const errs = validateDeck(deck, this.c.data);
-      if (errs.length) return this.toast("Il mazzo non è legale: correggilo prima di salvare.");
-      pr.deck = deck; this.save.persist(); this.toast("Mazzo salvato");
-    });
-    render();
   }
 
   // ================================================================ duelli della campagna
@@ -376,6 +313,7 @@ export class GameApp {
         opponentName: ch.name, opponentColor: ch.color, noise: ch.ai?.noise ?? 0,
         alwaysAskChain: this.save.data.settings.alwaysAskChain, aiDelayMs: this.save.data.settings.aiSpeedMs,
         onEnd: (r) => this.afterDuel(id, loc, r.winner, r.lp[0]),
+        autoplay: location.hash.includes("autoplay"),
       });
     });
   }

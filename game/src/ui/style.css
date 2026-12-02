@@ -77,7 +77,7 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
   display: flex; flex-direction: column; padding: 4px; font-size: 9.5px; line-height: 1.15; color: #1d1a17;
   box-shadow: 0 2px 6px rgba(0,0,0,.45); transition: transform .12s, box-shadow .12s;
 }
-.card.defense { transform: rotate(90deg) scale(.86); }
+.card.defense { transform: rotate(90deg) scale(.7); }
 .card .name { font-weight: 700; height: 2.3em; overflow: hidden; }
 .card .stars { color: #b8860b; font-size: 8px; height: 10px; overflow: hidden; }
 .card .art { flex: 1; margin: 3px 0; border-radius: 3px; background: rgba(255,255,255,.35); display: grid; place-items: center; font-size: 8px; letter-spacing: 1px; opacity: .8; }
@@ -98,7 +98,7 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
   box-shadow: inset 0 0 0 6px rgba(201,162,74,.25); }
 .card.actionable { cursor: pointer; box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(217,180,90,.7); }
 .card.actionable:hover { transform: translateY(-4px); }
-.card.defense.actionable:hover { transform: rotate(90deg) scale(.86) translateX(-4px); }
+.card.defense.actionable:hover { transform: rotate(90deg) scale(.7) translateX(-4px); }
 
 /* ---- barra e menu ---- */
 .bar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; padding: 10px 18px; background: rgba(0,0,0,.3); }
@@ -186,6 +186,7 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
 .node.locked .dot { background: #5b564d; box-shadow: 0 0 0 4px rgba(0,0,0,.25); filter: grayscale(1); }
 .node.done .dot { background: #7bd88f; box-shadow: 0 0 0 4px rgba(0,0,0,.25), 0 0 18px rgba(123,216,143,.7); }
 .node.boss .dot { width: 70px; height: 70px; }
+.node.shop .dot { background: #f0c75e; box-shadow: 0 0 0 4px rgba(0,0,0,.25), 0 0 24px rgba(240,199,94,.9); }
 .node .lbl { background: rgba(20,17,14,.8); padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
 .loc-panel { width: 380px; padding: 20px; background: var(--panel); border-left: 1px solid #3c342c; display: flex; flex-direction: column; gap: 10px; }
 .opponents { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
@@ -233,3 +234,52 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
 .stat-badge.down { color: #ff8a7a; }
 .detail-img { width: 100%; max-width: 260px; display: block; margin: 0 auto 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
 .detail-inline .detail-img { float: left; width: 180px; margin: 0 16px 8px 0; }
+
+/* carte rivelate da un effetto */
+.reveal-overlay { position: fixed; top: 50%; left: calc(50% + 150px); transform: translate(-50%, -50%); z-index: 35; cursor: pointer;
+  background: rgba(20,17,14,.95); border: 1px solid var(--gold); border-radius: 14px; padding: 16px 20px; box-shadow: 0 10px 40px rgba(0,0,0,.6); text-align: center; }
+.reveal-overlay h3 { margin: 0 0 10px; color: var(--gold); }
+.reveal-overlay .cards { display: flex; gap: 10px; justify-content: center; }
+.reveal-overlay .card { --card-w: 110px; --card-h: 160px; }
+.reveal-overlay .sub { margin: 8px 0 0; font-size: 12px; }
+
+/* ================= deck editor (stile giochi ufficiali) ================= */
+.editor-screen { padding: 62px 12px 12px; }
+.de { display: grid; grid-template-columns: 300px 1fr 420px; gap: 12px; height: calc(100vh - 76px); }
+.de-detail { background: var(--panel); border-radius: 12px; padding: 14px; overflow: auto; }
+.de-detail .detail-img { max-width: 100%; }
+.de-own { margin: 8px 0; font-size: 13px; color: var(--quiet); }
+.de-own .r-ultra { color: var(--gold); font-weight: 700; } .de-own .r-super { color: #fff; font-weight: 700; } .de-own .r-rare { color: #9ec5ff; font-weight: 700; }
+.de-dbtn { display: flex; gap: 8px; }
+button.sm { padding: 5px 10px; font-size: 13px; }
+.de-deck { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: rgba(0,0,0,.25); border-radius: 12px; padding: 12px; }
+.de-top { display: flex; gap: 8px; align-items: center; }
+.de-top select, .de-top input, .de-actions select, .de-sortrow select, .de-search { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #5a5045; background: #1a1714; color: var(--ink); }
+.de-name { flex: 1; font-weight: 700; }
+.de-stats { display: flex; gap: 14px; font-size: 14px; align-items: center; }
+.de-stats .m { color: #e3a35e; } .de-stats .s { color: #4fae95; } .de-stats .t { color: #c06a9a; } .de-stats .bad { color: var(--opp); }
+.de-zone { border-radius: 10px; padding: 8px; background: rgba(0,0,0,.25); border: 1px dashed transparent; transition: border-color .15s; }
+.de-zone.drop { border-color: var(--gold); }
+.de-zone.main { flex: 1; overflow: auto; min-height: 0; }
+.de-zone.extra { min-height: 90px; }
+.de-label { font-size: 12px; color: var(--quiet); letter-spacing: 1px; text-transform: uppercase; }
+.de-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.de-grid .card, .de-cgrid .card { --card-w: 100%; width: 100%; height: auto; aspect-ratio: 59 / 86; cursor: pointer; }
+.de-grid .card:hover { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--opp); }
+.de-status { font-size: 13px; }
+.de-status .ok { color: #7bd88f; }
+.de-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.de-actions button:last-child { margin-left: auto; }
+.empty-hint { grid-column: 1 / -1; text-align: center; margin: 24px 0; }
+.de-coll { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--panel); border-radius: 12px; padding: 12px; }
+.de-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.de-filters button { background: #3a3129; color: var(--ink); font-weight: 500; padding: 5px 10px; }
+.de-filters button.active { background: var(--gold); color: #1d1a17; }
+.de-sortrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.de-cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; overflow: auto; align-content: start; }
+.de-citem { position: relative; }
+.de-citem.used .card { filter: grayscale(.9) brightness(.55); }
+.de-cgrid .card:hover { transform: translateY(-3px); box-shadow: 0 0 0 2px #7bd88f; }
+.card .cnt { position: absolute; right: 2px; bottom: 2px; background: rgba(10,10,10,.85); color: #fff; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 4px; }
+.card .lim { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; }
+.card .lim1 { background: #d64541; } .card .lim2 { background: #e0a030; }

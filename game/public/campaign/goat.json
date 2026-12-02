@@ -3,22 +3,113 @@
   "title": "Capitolo 1 · 2005",
   "subtitle": "L'estate delle capre",
   "intro": [
-    { "who": "narratore", "text": "Primavera 2005. La nuova lista delle carte proibite e' appena uscita e in citta' non si parla d'altro." },
-    { "who": "narratore", "text": "Al negozio sotto casa hanno appena scaricato le scatole nuove. Hai abbastanza paghetta per cinque bustine." },
-    { "who": "nico", "text": "Ehi, sei nuovo? Io sono Nico. Prima della fine dell'estate c'e' il Torneo Regionale... vediamo se arrivi fin li'." }
+    {
+      "who": "narratore",
+      "text": "Primavera 2005. La nuova lista delle carte proibite e' appena uscita e in citta' non si parla d'altro."
+    },
+    {
+      "who": "narratore",
+      "text": "Al negozio sotto casa hanno appena scaricato le scatole nuove. Hai abbastanza paghetta per cinque bustine."
+    },
+    {
+      "who": "nico",
+      "text": "Ehi, sei nuovo? Io sono Nico. Prima della fine dell'estate c'e' il Torneo Regionale... vediamo se arrivi fin li'."
+    }
   ],
   "startMoney": 0,
   "locations": [
-    { "id": "negozio", "name": "Il Covo del Duellante", "desc": "Il negozio di carte del quartiere. Qui si comprano le bustine e si fanno le prime partite.",
-      "x": 18, "y": 30, "shop": true, "unlock": null, "opponents": ["marco", "giulia"] },
-    { "id": "parco", "name": "Parco delle Querce", "desc": "Le panchine sotto gli alberi sono il ritrovo del pomeriggio.",
-      "x": 30, "y": 68, "unlock": { "beatenFrom": "negozio", "count": 1 }, "opponents": ["davide", "sara", "tommaso"] },
-    { "id": "scuola", "name": "Liceo Volta", "desc": "Durante l'intervallo, in fondo al cortile, si gioca sul serio.",
-      "x": 60, "y": 22, "unlock": { "beatenFrom": "parco", "count": 2 }, "opponents": ["rinaldi", "elena", "kevin"] },
-    { "id": "centro", "name": "Centro Comunitario", "desc": "Il sabato c'e' il torneo locale. Nico ti aspetta qui.",
-      "x": 68, "y": 62, "unlock": { "beatenFrom": "scuola", "count": 2 }, "opponents": ["nico"] },
-    { "id": "torneo", "name": "Torneo Regionale 2005", "desc": "Tre turni di eliminazione diretta, poi la finale contro il campione in carica.",
-      "x": 86, "y": 40, "unlock": { "beaten": "nico" }, "tournament": true, "opponents": ["alessio", "bianca", "federico", "vittorio"] }
+    {
+      "id": "negozio-carte",
+      "name": "La Bustina d'Oro",
+      "desc": "Il negozio di carte della citta'. Qui compri le bustine e, se hai fatto strada, trovi il mercante di singole.",
+      "x": 44,
+      "y": 46,
+      "shop": true,
+      "offPath": true,
+      "unlock": null,
+      "opponents": []
+    },
+    {
+      "id": "negozio",
+      "name": "Il Covo del Duellante",
+      "desc": "La sala giochi del quartiere: tavoli, bibite e le prime partite della stagione.",
+      "x": 18,
+      "y": 30,
+      "unlock": null,
+      "opponents": [
+        "marco",
+        "giulia"
+      ]
+    },
+    {
+      "id": "parco",
+      "name": "Parco delle Querce",
+      "desc": "Le panchine sotto gli alberi sono il ritrovo del pomeriggio.",
+      "x": 30,
+      "y": 68,
+      "unlock": {
+        "beatenFrom": "negozio",
+        "count": 1
+      },
+      "opponents": [
+        "davide",
+        "sara",
+        "tommaso"
+      ]
+    },
+    {
+      "id": "scuola",
+      "name": "Liceo Volta",
+      "desc": "Durante l'intervallo, in fondo al cortile, si gioca sul serio.",
+      "x": 60,
+      "y": 22,
+      "unlock": {
+        "beatenFrom": "parco",
+        "count": 2
+      },
+      "opponents": [
+        "rinaldi",
+        "elena",
+        "kevin"
+      ]
+    },
+    {
+      "id": "centro",
+      "name": "Centro Comunitario",
+      "desc": "Il sabato c'e' il torneo locale. Nico ti aspetta qui.",
+      "x": 68,
+      "y": 62,
+      "unlock": {
+        "beatenFrom": "scuola",
+        "count": 2
+      },
+      "opponents": [
+        "nico"
+      ]
+    },
+    {
+      "id": "torneo",
+      "name": "Torneo Regionale 2005",
+      "desc": "Tre turni di eliminazione diretta, poi la finale contro il campione in carica.",
+      "x": 86,
+      "y": 40,
+      "unlock": {
+        "beaten": "nico"
+      },
+      "tournament": true,
+      "opponents": [
+        "alessio",
+        "bianca",
+        "federico",
+        "vittorio"
+      ]
+    }
   ],
-  "merchant": { "location": "negozio", "unlock": { "beaten": "nico" }, "stock": 6 }
+  "merchant": {
+    "location": "negozio-carte",
+    "unlock": {
+      "beaten": "nico"
+    },
+    "stock": 6
+  }
 }

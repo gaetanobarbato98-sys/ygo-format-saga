@@ -35,6 +35,7 @@ type Role =
   | "negate"      // Solemn Judgment / Magic Jammer: risposta a evocazioni o attivazioni
   | "holdQuick"   // Scapegoat, Book of Moon: da tenere per il turno avversario
   | "burn"        // trappole che fanno danno: nel turno avversario, appena possibile
+  | "dimFusion"   // Dimension Fusion: solo se abbiamo piu' mostri banditi dell'avversario
   | "never";      // non attivare di propria iniziativa
 
 const ROLES: Record<string, Role> = {
@@ -54,7 +55,7 @@ const ROLES: Record<string, Role> = {
   "scapegoat": "holdQuick", "book of moon": "holdQuick",
   // Burn / Reasoning Gate / Monarch / Earth
   "tremendous fire": "draw", "wave-motion cannon": "draw", "level limit - area b": "draw", "swords of revealing light": "draw",
-  "gaia power": "draw", "monster gate": "draw", "reasoning": "draw", "dimension fusion": "draw", "return from the different dimension": "draw",
+  "gaia power": "draw", "monster gate": "draw", "reasoning": "draw", "dimension fusion": "dimFusion", "return from the different dimension": "draw",
   "giant trunade": "massST", "soul exchange": "steal", "brain control": "steal",
   "just desserts": "burn", "secret barrel": "burn", "ceasefire": "burn", "ojama trio": "burn", "nightmare wheel": "onAttack",
   "trap dustshoot": "never",
@@ -71,6 +72,9 @@ export class SmartBot implements Agent {
   private window = { attack: false, summon: false, chain: false, endPhase: false };
   private actionsThisTurn = 0;
   private attackerAtk: number | null = null;
+  private lastSummonCode = 0;
+  /** registro delle decisioni discutibili, per l'analisi automatica (tools/ai-audit.ts) */
+  audit = { tributeLoss: [] as string[], defenseSets: 0, summons: 0, attackSets: 0, suicideAttacks: 0, attacks: 0 };
   private triedThisTurn = new Set<string>();
 
   constructor(private me: 0 | 1, private duel: DuelSession, private rand: () => number, private noise = 0,
@@ -103,6 +107,8 @@ export class SmartBot implements Agent {
     return ROLES[name];
   }
   private card(code: number) { return this.duel.data.cards[code]; }
+  private isToken(code: number) { return ((this.card(code)?.type ?? 0) & 0x4000) !== 0; }
+  private isMonarch(code: number) { return /Monarch/.test(this.duel.name(code)); }
   private monsters(p: 0 | 1) { return this.duel.query(p, OcgLocation.MZONE, this.me).filter(Boolean) as CardView[]; }
   private spells(p: 0 | 1) { return (this.duel.query(p, OcgLocation.SZONE, this.me).slice(0, 6).filter(Boolean)) as CardView[]; }
   private grave(p: 0 | 1) { return this.duel.query(p, OcgLocation.GRAVE, this.me).filter(Boolean) as CardView[]; }
@@ -133,6 +139,11 @@ export class SmartBot implements Agent {
       case "negate": return !inOwnTurn && (this.window.summon || this.window.chain);
       case "holdQuick": return !inOwnTurn && (this.window.attack || this.window.endPhase);
       case "burn": return !inOwnTurn;
+      case "dimFusion": {
+        const ban = (p: 0 | 1) => (this.duel.query(p, OcgLocation.REMOVED, this.me).filter((c) => c && c.code && ((this.card(c.code)?.type ?? 0) & T.MONSTER) && (c.position & 0x5)) as CardView[]).length;
+        const mineB = ban(this.me), theirs = ban(this.opp);
+        return inOwnTurn && mineB >= 2 && mineB > theirs && this.duel.lp[this.me] > 2500;
+      }
       case "never": return false;
       default: return true; // effetti di mostri e carte sconosciute: in genere conviene usarli
     }
@@ -168,7 +179,7 @@ export class SmartBot implements Agent {
       case OcgMessageType.SELECT_YESNO: return { type: OcgResponseType.SELECT_YESNO, yes: true };
       case OcgMessageType.SELECT_POSITION: {
         const c = this.card(msg.code);
-        const strong = c && (c.attack >= 1600 || c.attack > this.oppBestAtk());
+        const strong = c && (c.attack >= 1600 || c.attack > this.oppBestAtk() || this.monsters(this.opp).length === 0 || c.attack >= c.defense);
         const order = strong ? [0x1, 0x4, 0x8, 0x2] : [0x8, 0x4, 0x1, 0x2];
         for (const p of order) if (msg.positions & p) return { type: OcgResponseType.SELECT_POSITION, position: p as any };
         return null;
@@ -190,10 +201,13 @@ export class SmartBot implements Agent {
       }
       case OcgMessageType.SELECT_TRIBUTE: {
         // offri i mostri di valore piu' basso finche' basta
-        const order = msg.selects.map((c, i) => ({ i, v: this.value(c.code), p: c.release_param })).sort((a, b) => a.v - b.v);
+        const order = msg.selects.map((c, i) => ({ i, v: this.isToken(c.code) ? 100 : this.value(c.code), p: c.release_param })).sort((a, b) => a.v - b.v);
         const out: number[] = [];
         let sum = 0;
         for (const o of order) { if (sum >= msg.min) break; out.push(o.i); sum += o.p; }
+        const lost = out.reduce((a, i) => a + order.find((o) => o.i === i)!.v, 0);
+        if (this.lastSummonCode && lost > this.value(this.lastSummonCode) + (this.isMonarch(this.lastSummonCode) ? 700 : 0))
+          this.audit.tributeLoss.push(`${out.map((i) => this.duel.name(msg.selects[i].code)).join("+")} -> ${this.duel.name(this.lastSummonCode)}`);
         return sum >= msg.min ? { type: OcgResponseType.SELECT_TRIBUTE, indicies: out } : null;
       }
       default: return null;
@@ -224,13 +238,19 @@ export class SmartBot implements Agent {
     this.actionsThisTurn++;
     const act = (action: SelectIdleCMDAction, index: number, key: string): OcgResponse => {
       this.triedThisTurn.add(key);
+      const code = Number(key.split(":")[1]);
+      if (action === SelectIdleCMDAction.SELECT_SUMMON) { this.audit.summons++; this.lastSummonCode = code; }
+      if (action === SelectIdleCMDAction.SELECT_MONSTER_SET) {
+        if (!((this.card(code)?.type ?? 0) & T.FLIP)) this.audit.defenseSets++;
+        this.lastSummonCode = code;
+      }
       return { type: OcgResponseType.SELECT_IDLECMD, action, index };
     };
     const fresh = (key: string) => !this.triedThisTurn.has(key) && this.actionsThisTurn < 25;
     const k = (kind: string, c: { code: number; location: number; sequence: number }) => `${kind}:${c.code}:${c.location}:${c.sequence}`;
 
     // 1) pesca e ricerca, 2) rimozione/controllo, poi effetti dei mostri
-    for (const wanted of ["draw", "flipKill", "removal", "steal", "massST", "stRemoval", "revive", undefined] as (Role | undefined)[]) {
+    for (const wanted of ["draw", "flipKill", "removal", "steal", "massST", "stRemoval", "revive", "dimFusion", undefined] as (Role | undefined)[]) {
       for (const [i, c] of msg.activates.entries()) {
         const role = this.role(c.code);
         if (role !== wanted) continue;
@@ -248,15 +268,38 @@ export class SmartBot implements Agent {
       const key = k("sp", c);
       if (fresh(key)) return act(SelectIdleCMDAction.SELECT_SPECIAL_SUMMON, i, key);
     }
-    // 4) evocazione normale: il mostro piu' forte se vince in campo, altrimenti posiziona un mostro scoprimento/difensivo
+    // 4) evocazione normale ragionata
+    //    - mai sacrificare mostri che valgono piu' di quello che si evoca (niente BLS per un Thestalos)
+    //    - in attacco se il mostro vince in campo o il campo avversario e' vuoto
+    //    - coperto solo i mostri Flip o quando non c'e' niente di meglio da fare
     const oppBest = this.oppBestAtk();
-    const summons = msg.summons.map((c, i) => ({ c, i, atk: this.card(c.code)?.attack ?? 0 })).sort((a, b) => b.atk - a.atk);
+    const oppEmpty = this.monsters(this.opp).length === 0;
+    const mine = this.monsters(this.me).map((m) => ({ m, v: this.isToken(m.code) ? 100 : this.value(m.code, m) })).sort((a, b) => a.v - b.v);
+    // i token di Scapegoat non si possono offrire per un'Evocazione tramite Tributo
+    const tributable = mine.filter((x) => !this.isToken(x.m.code));
+    const tributeCost = (code: number) => {
+      const lv = this.card(code)?.level ?? 0;
+      const n = lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
+      if (n === 0) return 0;
+      if (tributable.length < n) return Infinity;
+      return tributable.slice(0, n).reduce((a, b) => a + b.v, 0);
+    };
+    const gain = (code: number) => this.value(code) + (this.isMonarch(code) ? 700 : 0);
+    const summons = msg.summons.map((c, i) => ({ c, i, atk: this.card(c.code)?.attack ?? 0, cost: tributeCost(c.code), g: gain(c.code) }))
+      .filter((x) => x.cost === 0 || x.g > x.cost + 300)
+      .sort((a, b) => (b.g - b.cost) - (a.g - a.cost));
     const best = summons[0];
-    if (best && (best.atk > oppBest || best.atk >= 1900) && fresh(k("sum", best.c))) return act(SelectIdleCMDAction.SELECT_SUMMON, best.i, k("sum", best.c));
+    const isFlip = (code: number) => !!((this.card(code)?.type ?? 0) & T.FLIP);
+    if (best && !isFlip(best.c.code) && (oppEmpty || best.atk > oppBest || best.atk >= 1900 || best.cost > 0) && fresh(k("sum", best.c)))
+      return act(SelectIdleCMDAction.SELECT_SUMMON, best.i, k("sum", best.c));
     const sets = msg.monster_sets.map((c, i) => ({ c, i, d: this.card(c.code) }))
+      .filter((x) => tributeCost(x.c.code) === 0)
       .sort((a, b) => Number(!!(b.d && b.d.type & T.FLIP)) - Number(!!(a.d && a.d.type & T.FLIP)) || (b.d?.defense ?? 0) - (a.d?.defense ?? 0));
+    const flipSet = sets.find((x) => x.d && x.d.type & T.FLIP);
+    if (flipSet && fresh(k("mset", flipSet.c))) return act(SelectIdleCMDAction.SELECT_MONSTER_SET, flipSet.i, k("mset", flipSet.c));
+    // nessun Flip: evoca comunque il migliore se regge in attacco, altrimenti copri il piu' difensivo
+    if (best && !isFlip(best.c.code) && best.atk >= oppBest && fresh(k("sum", best.c))) return act(SelectIdleCMDAction.SELECT_SUMMON, best.i, k("sum", best.c));
     if (sets[0] && fresh(k("mset", sets[0].c))) return act(SelectIdleCMDAction.SELECT_MONSTER_SET, sets[0].i, k("mset", sets[0].c));
-    if (best && fresh(k("sum", best.c))) return act(SelectIdleCMDAction.SELECT_SUMMON, best.i, k("sum", best.c));
     // 5) posiziona le carte di risposta
     for (const [i, c] of msg.spell_sets.entries()) {
       const role = this.role(c.code);
@@ -267,13 +310,17 @@ export class SmartBot implements Agent {
         if (fresh(key)) return act(SelectIdleCMDAction.SELECT_SPELL_SET, i, key);
       }
     }
-    // 6) cambia in attacco i mostri che ora vincono
+    // 6) posizioni: scopri i Flip, passa in attacco chi ora vince, in difesa chi rischia
     for (const [i, c] of msg.pos_changes.entries()) {
       const view = this.monsters(this.me).find((m) => m.sequence === c.sequence);
-      if (view && this.faceUp(view) && this.isDef(view) && view.attack > oppBest && view.attack >= 1500) {
-        const key = k("pos", c);
-        if (fresh(key)) return act(SelectIdleCMDAction.SELECT_POS_CHANGE, i, key);
-      }
+      if (!view) continue;
+      const d = this.card(view.code);
+      let want = false;
+      if (!this.faceUp(view)) want = !!(d && d.type & T.FLIP) || (d?.attack ?? 0) > oppBest;   // Evocazione per Scoprimento
+      else if (this.isDef(view)) want = view.attack > oppBest || (oppEmpty && view.attack >= 1000);
+      else want = view.attack < oppBest && view.defense > view.attack && !oppEmpty;             // troppo debole in attacco
+      const key = k("pos", c);
+      if (want && fresh(key)) return act(SelectIdleCMDAction.SELECT_POS_CHANGE, i, key);
     }
     // 7) battaglia se conviene, altrimenti fine turno
     const canHit = this.monsters(this.me).some((m) => this.faceUp(m) && !this.isDef(m) && (this.monsters(this.opp).length === 0 || m.attack > oppBest || m.attack >= 1800));
@@ -289,6 +336,7 @@ export class SmartBot implements Agent {
       const beats = opp.some((o) => (this.faceUp(o) ? (this.isDef(o) ? me.attack > o.defense : me.attack > o.attack) : me.attack >= 1500));
       if (opp.length === 0 || beats) {
         this.attackerAtk = me.attack;
+        this.audit.attacks++;
         return { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.SELECT_BATTLE, index: i };
       }
     }

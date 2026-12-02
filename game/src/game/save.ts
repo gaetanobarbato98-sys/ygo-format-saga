@@ -12,7 +12,11 @@ export interface PhaseProgress {
   /** true dopo la scelta dei 5 pacchetti iniziali */
   started: boolean;
   collection: Collection;
+  /** mazzo usato nei duelli (copia del mazzo attivo) */
   deck: Deck | null;
+  /** tutti i mazzi salvati dal giocatore in questa fase */
+  decks?: Deck[];
+  activeDeck?: number;
   /** avversari battuti (id) */
   beaten: string[];
   /** fase completata (boss battuto) */

@@ -34,6 +34,8 @@ if (existsSync(refDir)) for (const f of readdirSync(refDir).filter((f) => f.ends
   for (const line of readFileSync(join(refDir, f), "utf-8").split(/\r?\n/)) if (/^\d+$/.test(line.trim())) needed.add(Number(line.trim()));
 const TOKEN = 0x4000;
 for (const code of [...needed]) {
+  // molti script creano i token con un codice calcolato (es. id+1 per Ojama Trio)
+  for (let d = 1; d <= 4; d++) if (cards[code + d] && cards[code + d].type & TOKEN) needed.add(code + d);
   const src = scripts[`c${code}.lua`];
   if (!src) continue;
   for (const m of src.matchAll(/\b(\d{5,9})\b/g)) {

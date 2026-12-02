@@ -14,6 +14,8 @@ export interface Location {
   y: number;
   shop?: boolean;
   tournament?: boolean;
+  /** luogo fuori dal percorso (es. il negozio): niente linea sulla mappa */
+  offPath?: boolean;
   unlock: Unlock;
   opponents: string[];
 }

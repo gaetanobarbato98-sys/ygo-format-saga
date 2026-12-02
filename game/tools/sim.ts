@@ -54,7 +54,8 @@ for (let g = 0; g < games; g++) {
   const duel = new DuelSession(core, data, [decks[0], decks[1]], seed, rand);
   const bots: Agent[] = aiKinds.map((kind, p) => {
     const r = mulberry32(Number(seed % 1000003n) + 1 + p * 7919);
-    return kind === "smart" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards) : new RandomBot(r, () => allCards);
+    return kind === "smart" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards)
+      : kind === "heur" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, false) : new RandomBot(r, () => allCards);
   });
   let attempt = 0, retries = 0, last: any = null;
   while (true) {

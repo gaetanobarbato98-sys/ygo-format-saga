@@ -121,6 +121,11 @@ export class DuelScreen {
     if (!msg) return;
     this.render();
     if (msg.player !== HUMAN) {
+      if (!isQuick(msg)) {
+        const info = this.barEl.querySelector(".turninfo");
+        if (info) info.textContent = `${this.opts.opponentName} sta pensando…`;
+      }
+      // lascia al browser il tempo di disegnare prima che l'AI simuli le sue mosse
       setTimeout(() => this.answer(this.bot.choose(msg, this.botAttempt)), isQuick(msg) ? 0 : (this.opts.aiDelayMs ?? 280));
     } else if (this.autoHuman) {
       this.prompt(msg); // mostra comunque la richiesta, poi risponde l'AI

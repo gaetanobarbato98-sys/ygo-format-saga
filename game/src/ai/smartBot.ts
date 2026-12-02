@@ -61,6 +61,15 @@ const ROLES: Record<string, Role> = {
   "trap dustshoot": "never",
 };
 
+/** mostri e carte che valgono una risposta costosa (Solemn Judgment, Bottomless...) */
+const KEY_MONSTERS = new Set(["Black Luster Soldier - Envoy of the Beginning", "Chaos Sorcerer", "Jinzo", "Dark Magician of Chaos",
+  "Thousand-Eyes Restrict", "Airknight Parshath", "Tsukuyomi", "Breaker the Magical Warrior", "Zaborg the Thunder Monarch",
+  "Thestalos the Firestorm Monarch", "Mobius the Frost Monarch", "Gigantes", "Injection Fairy Lily", "Skilled White Magician",
+  "Exiled Force", "Tribe-Infecting Virus", "Twin-Headed Thunder Dragon"]);
+const KEY_SPELLS = new Set(["Pot of Greed", "Graceful Charity", "Snatch Steal", "Heavy Storm", "Metamorphosis", "Premature Burial",
+  "Call of the Haunted", "Delinquent Duo", "Creature Swap", "Brain Control", "Soul Exchange", "Monster Gate", "Reasoning",
+  "Dimension Fusion", "Card Destruction", "Giant Trunade", "Wave-Motion Cannon", "Level Limit - Area B"]);
+
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, FLIP: 0x200000, EXTRA: 0x40 | 0x2000 | 0x800000 | 0x4000000, QUICK: 0x10000, EQUIP: 0x40000 };
 const NEGATIVE_HINTS = new Set([500, 501, 502, 503, 504, 505, 507, 519, 521]); // tributo, scarta, distruggi, bandisci, cimitero, mano, deck...
 const POSITIVE_HINTS = new Set([506, 508, 509, 510, 527, 529, 573]);
@@ -73,13 +82,73 @@ export class SmartBot implements Agent {
   private actionsThisTurn = 0;
   private attackerAtk: number | null = null;
   private lastSummonCode = 0;
+  /** ultima carta evocata / attivata dall'avversario (per decidere se vale una risposta costosa) */
+  private oppSummoned = 0;
+  private oppChained = 0;
   /** registro delle decisioni discutibili, per l'analisi automatica (tools/ai-audit.ts) */
-  audit = { tributeLoss: [] as string[], defenseSets: 0, summons: 0, attackSets: 0, suicideAttacks: 0, attacks: 0 };
+  audit = { tributeLoss: [] as string[], defenseSets: 0, summons: 0, attackSets: 0, suicideAttacks: 0, attacks: 0, vetoed: 0 };
   private triedThisTurn = new Set<string>();
 
   constructor(private me: 0 | 1, private duel: DuelSession, private rand: () => number, private noise = 0,
-              allCards: () => OcgCardData[] = () => []) {
+              private allCards: () => OcgCardData[] = () => [], private planning = true) {
     this.random = new RandomBot(rand, allCards);
+  }
+
+  // ------------------------------------------------------------ pianificazione (simula le mosse sul motore)
+  /**
+   * Valutazione di uno stato dal punto di vista dell'AI, usando SOLO informazioni pubbliche:
+   * LP, mostri e carte in campo (le coperte avversarie contano "a peso medio"), carte in mano.
+   */
+  evaluate(d: DuelSession): number {
+    if (d.winner === this.me) return 1000;
+    if (d.winner === 1 - this.me) return -1000;
+    const side = (p: 0 | 1) => {
+      let v = 0;
+      for (const m of d.query(p, OcgLocation.MZONE, this.me)) {
+        if (!m) continue;
+        if (!m.code) { v += 1.4; continue; } // coperto avversario
+        const card = d.data.cards[m.code];
+        const token = ((card?.type ?? 0) & 0x4000) !== 0;
+        const def = (m.position & 0xc) !== 0;
+        const body = def ? Math.max(m.defense, m.attack * 0.6) : Math.max(m.attack, m.defense * 0.5);
+        v += (token ? 0.2 : 0.6) + body / 1000;
+        if ((m.position & 0xa) && p === this.me) v += 0.3; // mostro coperto: valore "a sorpresa"
+      }
+      for (const st of d.query(p, OcgLocation.SZONE, this.me).slice(0, 6)) if (st) v += 0.9;
+      v += d.count(p, OcgLocation.HAND) * 0.75;
+      return v;
+    };
+    const lp = (d.lp[this.me] - d.lp[1 - this.me]) / 1000 * 0.9 + (d.lp[1 - this.me] <= 2000 ? 0.5 : 0);
+    return side(this.me) - side((1 - this.me) as 0 | 1) + lp;
+  }
+
+  /** Esegue una risposta su una copia del duello e porta avanti finche' non tocca di nuovo a noi decidere. */
+  private simulate(resp: OcgResponse): number | null {
+    const { duel: c } = this.duel.clone();
+    try {
+      const startTurn = c.turn;
+      const self = new SmartBot(this.me, c, this.rand, 0, this.allCards, false);
+      const passive = new PassiveBot(this.rand, this.allCards);
+      c.respond(resp);
+      let last: SelectMessage | null = null, attempt = 0;
+      for (let steps = 0; steps < 600; steps++) {
+        const st = c.advance();
+        st.events.forEach((e) => self.observe(e));
+        if (st.winner !== null || c.turn !== startTurn) break;
+        if (st.retry) { attempt++; if (attempt > 15) return null; } else attempt = 0;
+        const m: SelectMessage | null = st.pending ?? last;
+        if (!m) break;
+        last = m;
+        // si gioca il resto del turno con le regole euristiche (attacchi compresi), poi si valuta
+        // nelle simulazioni l'avversario non risponde mai: l'AI non puo' "sbirciare" trappole o mano
+        c.respond(m.player === this.me ? self.choose(m, attempt) : passive.choose(m, attempt));
+      }
+      return this.evaluate(c);
+    } catch {
+      return null;
+    } finally {
+      c.destroy();
+    }
   }
 
   onNewTurn() {
@@ -94,8 +163,8 @@ export class SmartBot implements Agent {
       case OcgMessageType.HINT: if (e.hint_type === 3 && e.player === this.me) this.lastHint = Number(e.hint); break;
       case OcgMessageType.ATTACK: if (e.card.controller === opp) this.window.attack = true; break;
       case OcgMessageType.SUMMONING: case OcgMessageType.SPSUMMONING: case OcgMessageType.FLIPSUMMONING:
-        if (e.controller === opp) this.window.summon = true; break;
-      case OcgMessageType.CHAINING: if (e.controller === opp) this.window.chain = true; break;
+        if (e.controller === opp) { this.window.summon = true; this.oppSummoned = e.code; } break;
+      case OcgMessageType.CHAINING: if (e.controller === opp) { this.window.chain = true; this.oppChained = e.code; } break;
       case OcgMessageType.NEW_PHASE: if (this.duel.turnPlayer === opp && e.phase === 0x200) this.window.endPhase = true; break;
       case OcgMessageType.NEW_TURN: this.window = { attack: false, summon: false, chain: false, endPhase: false }; break;
     }
@@ -135,8 +204,18 @@ export class SmartBot implements Agent {
       case "massST": return oppST.length >= 2 && oppST.length > this.spells(this.me).length;
       case "revive": return this.grave(this.me).concat(this.grave(this.opp)).some((c) => { const d = this.card(c.code); return d && d.type & T.MONSTER && d.attack >= 1500; });
       case "onAttack": return !inOwnTurn && this.window.attack;
-      case "onSummon": return !inOwnTurn && this.window.summon;
-      case "negate": return !inOwnTurn && (this.window.summon || this.window.chain);
+      case "onSummon": {
+        if (inOwnTurn || !this.window.summon) return false;
+        const threat = this.value(this.oppSummoned) >= 1500 || KEY_MONSTERS.has(this.duel.name(this.oppSummoned));
+        return threat || this.monsters(this.opp).length >= this.monsters(this.me).length + 2;
+      }
+      case "negate": {
+        if (inOwnTurn) return false;
+        const lpOk = this.duel.lp[this.me] > 2500;
+        if (this.window.chain && KEY_SPELLS.has(this.duel.name(this.oppChained))) return lpOk || this.duel.name(this.oppChained) !== "";
+        if (this.window.summon) return lpOk && (this.value(this.oppSummoned) >= 2000 || KEY_MONSTERS.has(this.duel.name(this.oppSummoned)));
+        return false;
+      }
       case "holdQuick": return !inOwnTurn && (this.window.attack || this.window.endPhase);
       case "burn": return !inOwnTurn;
       case "dimFusion": {
@@ -234,7 +313,28 @@ export class SmartBot implements Agent {
     return scored.slice(0, k).map((s) => s.i);
   }
 
+  /**
+   * Nel proprio turno: decide con le regole, poi verifica la mossa simulandola sul motore.
+   * Se la mossa peggiora la situazione rispetto a non farla, viene scartata e si passa alla successiva.
+   */
   private idle(msg: Extract<SelectMessage, { type: OcgMessageType.SELECT_IDLECMD }>): OcgResponse | null {
+    if (!this.planning) return this.idleHeuristic(msg);
+    const pass: OcgResponse = { type: OcgResponseType.SELECT_IDLECMD, action: msg.to_bp ? SelectIdleCMDAction.TO_BP : SelectIdleCMDAction.TO_EP, index: null };
+    let passValue: number | null | undefined;
+    for (let tries = 0; tries < 5; tries++) {
+      const r = this.idleHeuristic(msg);
+      if (!r || r.type !== OcgResponseType.SELECT_IDLECMD) return r;
+      const a = r.action;
+      if (a === SelectIdleCMDAction.TO_BP || a === SelectIdleCMDAction.TO_EP || a === SelectIdleCMDAction.SELECT_SPELL_SET) return r;
+      passValue ??= this.simulate(pass);
+      const v = this.simulate(r);
+      if (v === null || passValue === null || v >= passValue - 0.2) return r;
+      this.audit.vetoed++; // mossa scartata: e' gia' segnata come provata, la prossima regola sceglie altro
+    }
+    return pass;
+  }
+
+  private idleHeuristic(msg: Extract<SelectMessage, { type: OcgMessageType.SELECT_IDLECMD }>): OcgResponse | null {
     this.actionsThisTurn++;
     const act = (action: SelectIdleCMDAction, index: number, key: string): OcgResponse => {
       this.triedThisTurn.add(key);
@@ -341,5 +441,19 @@ export class SmartBot implements Agent {
       }
     }
     return { type: OcgResponseType.SELECT_BATTLECMD, action: msg.to_m2 ? SelectBattleCMDAction.TO_M2 : SelectBattleCMDAction.TO_EP, index: null };
+  }
+}
+
+/** Avversario "passivo" usato nelle simulazioni: non attiva nulla, risponde solo quando e' obbligato. */
+class PassiveBot {
+  private random: RandomBot;
+  constructor(rand: () => number, allCards: () => OcgCardData[]) { this.random = new RandomBot(rand, allCards); }
+  choose(msg: SelectMessage, attempt: number): OcgResponse {
+    switch (msg.type) {
+      case OcgMessageType.SELECT_CHAIN: return { type: OcgResponseType.SELECT_CHAIN, index: msg.forced && msg.selects.length ? 0 : null };
+      case OcgMessageType.SELECT_EFFECTYN: return { type: OcgResponseType.SELECT_EFFECTYN, yes: attempt > 0 };
+      case OcgMessageType.SELECT_YESNO: return { type: OcgResponseType.SELECT_YESNO, yes: attempt > 0 };
+      default: return this.random.choose(msg, attempt);
+    }
   }
 }

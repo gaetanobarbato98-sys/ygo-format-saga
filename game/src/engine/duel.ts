@@ -86,13 +86,17 @@ export class DuelSession {
   winReason = 0;
   missingScripts = new Set<string>();
   errors: string[] = [];
+  /** tutte le risposte date al motore: con seed e ordine dei mazzi permettono di ricostruire il duello */
+  readonly history: OcgResponse[] = [];
+  /** mazzi nell'ordine effettivo (dopo il mescolamento) */
+  readonly orderedDecks: [Deck, Deck];
 
   constructor(
     readonly core: OcgCoreSync,
     readonly data: PhaseData,
     decks: [Deck, Deck],
-    seed: bigint,
-    rand: () => number,
+    readonly seed: bigint,
+    rand: (() => number) | null,
   ) {
     const handle = core.createDuel({
       flags: DUEL_MODES[data.phase.duel_mode],
@@ -117,11 +121,23 @@ export class DuelSession {
     for (const base of ["constant.lua", "utility.lua"]) {
       if (!core.loadScript(handle, base, data.scripts[base] ?? "")) throw new Error(`script base mancante: ${base}`);
     }
-    decks.forEach((deck, team) => {
-      for (const code of shuffled(deck.main, rand)) this.addCard(team as 0 | 1, code, OcgLocation.DECK);
+    this.orderedDecks = decks.map((d) => ({ ...d, main: rand ? shuffled(d.main, rand) : d.main.slice(), extra: d.extra.slice() })) as [Deck, Deck];
+    this.orderedDecks.forEach((deck, team) => {
+      for (const code of deck.main) this.addCard(team as 0 | 1, code, OcgLocation.DECK);
       for (const code of deck.extra) this.addCard(team as 0 | 1, code, OcgLocation.EXTRA);
     });
     core.startDuel(handle);
+  }
+
+  /**
+   * Copia esatta del duello allo stato attuale (il motore e' deterministico: stesso seed,
+   * stesso ordine dei mazzi, stesse risposte). Serve all'AI per simulare le mosse.
+   */
+  clone(): { duel: DuelSession; step: StepResult } {
+    const c = new DuelSession(this.core, this.data, this.orderedDecks, this.seed, null);
+    let step = c.advance();
+    for (const r of this.history) { c.respond(r); step = c.advance(); }
+    return { duel: c, step };
   }
 
   private addCard(team: 0 | 1, code: number, location: OcgLocation) {
@@ -152,6 +168,7 @@ export class DuelSession {
   }
 
   respond(response: OcgResponse) {
+    this.history.push(response);
     this.core.duelSetResponse(this.handle, response);
   }
 

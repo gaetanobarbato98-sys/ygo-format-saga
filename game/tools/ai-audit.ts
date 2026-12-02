@@ -23,7 +23,7 @@ const decks = readdirSync(refDir).filter((f) => f.endsWith(".ydk")).map((f) => p
 const allCards = Object.values(data.cards).map(toCoreCard);
 const core = await createCore({ sync: true });
 
-const total = { summons: 0, defenseSets: 0, attacks: 0, tributeLoss: [] as string[], games: 0, turns: 0 };
+const total = { summons: 0, defenseSets: 0, attacks: 0, vetoed: 0, tributeLoss: [] as string[], games: 0, turns: 0 };
 const wins = new Map<string, [number, number]>();
 let seed = 1;
 for (const a of decks) for (const b of decks) {
@@ -46,6 +46,7 @@ for (const a of decks) for (const b of decks) {
       wins.set(d.name, w);
     }
     for (const bot of bots) {
+      total.vetoed += bot.audit.vetoed;
       total.summons += bot.audit.summons; total.defenseSets += bot.audit.defenseSets; total.attacks += bot.audit.attacks;
       total.tributeLoss.push(...bot.audit.tributeLoss);
     }
@@ -55,6 +56,7 @@ for (const a of decks) for (const b of decks) {
 }
 console.log(`${total.games} partite AI contro AI, ${(total.turns / total.games).toFixed(1)} turni di media`);
 console.log(`evocazioni normali ${total.summons} · mostri non-Flip messi coperti ${total.defenseSets} (${Math.round(100 * total.defenseSets / (total.summons + total.defenseSets))}%) · attacchi ${total.attacks}`);
+console.log(`mosse scartate dal controllo con simulazione: ${total.vetoed}`);
 console.log(`tributi in perdita: ${total.tributeLoss.length}${total.tributeLoss.length ? " — es. " + [...new Set(total.tributeLoss)].slice(0, 6).join("; ") : ""}`);
 console.log("percentuale vittorie per mazzo (contro tutti gli altri):");
 for (const [n, [w, t]] of [...wins].sort((x, y) => y[1][0] / y[1][1] - x[1][0] / x[1][1])) console.log(`  ${n.padEnd(16)} ${Math.round((100 * w) / t)}%`);

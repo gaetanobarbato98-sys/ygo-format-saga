@@ -5,7 +5,7 @@
   {
    "id": "monsters",
    "name": "Pacchetto Mostri",
-   "price": 300,
+   "price": 380,
    "cards": [
     {
      "code": 18036057,
@@ -216,7 +216,7 @@
   {
    "id": "spells",
    "name": "Pacchetto Magie",
-   "price": 250,
+   "price": 320,
    "cards": [
     {
      "code": 14087893,
@@ -335,7 +335,7 @@
   {
    "id": "traps",
    "name": "Pacchetto Trappole",
-   "price": 250,
+   "price": 320,
    "cards": [
     {
      "code": 97077563,

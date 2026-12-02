@@ -77,6 +77,10 @@ export interface CardView {
 
 const QUERY_FLAGS = 1 | 2 | 16 | 256 | 512; // code, position, level, attack, defense (TYPE va in errore in ocgcore-wasm 0.1.7)
 
+/** Carta da piazzare direttamente in una zona (posizioni costruite dall'AI per le simulazioni). */
+export interface PlacedCard { team: 0 | 1; code: number; location: OcgLocation; sequence: number; position: number }
+export interface PositionSetup { placed: PlacedCard[]; lp: [number, number] }
+
 export class DuelSession {
   readonly handle: OcgDuelHandle;
   lp: [number, number] = [8000, 8000];
@@ -97,12 +101,13 @@ export class DuelSession {
     decks: [Deck, Deck],
     readonly seed: bigint,
     rand: (() => number) | null,
+    readonly setup?: PositionSetup,
   ) {
     const handle = core.createDuel({
       flags: DUEL_MODES[data.phase.duel_mode],
       seed: [seed | 1n, seed ^ 0x9e3779b97f4a7c15n, seed * 3n + 7n, seed * 5n + 11n],
-      team1: { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 },
-      team2: { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 },
+      team1: { startingLP: setup?.lp[0] ?? 8000, startingDrawCount: setup ? 0 : 5, drawCountPerTurn: 1 },
+      team2: { startingLP: setup?.lp[1] ?? 8000, startingDrawCount: setup ? 0 : 5, drawCountPerTurn: 1 },
       cardReader: (code) => {
         const row = data.cards[code];
         return row ? toCoreCard(row) : null;
@@ -126,6 +131,12 @@ export class DuelSession {
       for (const code of deck.main) this.addCard(team as 0 | 1, code, OcgLocation.DECK);
       for (const code of deck.extra) this.addCard(team as 0 | 1, code, OcgLocation.EXTRA);
     });
+    if (setup) {
+      this.lp = [setup.lp[0], setup.lp[1]];
+      for (const c of setup.placed) {
+        core.duelNewCard(handle, { team: c.team, duelist: 0, code: c.code, controller: c.team, location: c.location, sequence: c.sequence, position: c.position as OcgPosition });
+      }
+    }
     core.startDuel(handle);
   }
 
@@ -134,7 +145,7 @@ export class DuelSession {
    * stesso ordine dei mazzi, stesse risposte). Serve all'AI per simulare le mosse.
    */
   clone(): { duel: DuelSession; step: StepResult } {
-    const c = new DuelSession(this.core, this.data, this.orderedDecks, this.seed, null);
+    const c = new DuelSession(this.core, this.data, this.orderedDecks, this.seed, null, this.setup);
     let step = c.advance();
     for (const r of this.history) { c.respond(r); step = c.advance(); }
     return { duel: c, step };

@@ -26,7 +26,7 @@ async function main() {
     refs[n] = parseYdk(await (await fetch(`${BASE}decks/${phase}/ref/${n}.ydk`)).text(), n);
   }));
   const game = new GameApp(app, { core, data, packs, campaign, characters, refs });
-  if (location.hash === "#debug") (window as any).__game = game; // solo per i test automatici
+  if (location.hash.includes("debug")) (window as any).__game = game; // solo per i test automatici
 }
 
 main().catch((e) => {

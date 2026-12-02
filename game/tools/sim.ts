@@ -33,6 +33,10 @@ for (const d of decks) {
   if (err.length) { console.error(`Mazzo ${d.name} NON valido per ${data.phase.name}:\n  - ${err.join("\n  - ")}`); process.exit(1); }
 }
 const allCards = Object.values(data.cards).map(toCoreCard);
+import { readdirSync } from "node:fs";
+const refDir = resolve(import.meta.dirname, "../public/decks", phaseId, "ref");
+const metaDecks = readdirSync(refDir).filter((f) => f.endsWith(".ydk")).map((f) => parseYdk(readFileSync(join(refDir, f), "utf-8"), f.replace(".ydk", "")));
+const samples = Number(flag("--samples") ?? 3), cands = Number(flag("--cands") ?? 7);
 const core = await createCore({ sync: true });
 console.log(`Fase: ${data.phase.name} | regole ${data.phase.duel_mode} | core ${core.getVersion().join(".")} (WASM)`);
 
@@ -47,6 +51,7 @@ const t0 = performance.now();
 let totalRetry = 0;
 const missing = new Set<string>();
 const errors = new Set<string>();
+const auditTot: Record<string, number> = {};
 
 for (let g = 0; g < games; g++) {
   const seed = seed0 + BigInt(g);
@@ -54,7 +59,8 @@ for (let g = 0; g < games; g++) {
   const duel = new DuelSession(core, data, [decks[0], decks[1]], seed, rand);
   const bots: Agent[] = aiKinds.map((kind, p) => {
     const r = mulberry32(Number(seed % 1000003n) + 1 + p * 7919);
-    return kind === "smart" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards)
+    return kind === "deep" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, true, { metaDecks, samples, candidates: cands })
+      : kind === "smart" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards)
       : kind === "heur" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, false) : new RandomBot(r, () => allCards);
   });
   let attempt = 0, retries = 0, last: any = null;
@@ -85,8 +91,10 @@ for (let g = 0; g < games; g++) {
   wins.set(w, (wins.get(w) ?? 0) + 1);
   if (games <= 20 || showLog)
     console.log(`[seed ${seed}] vince ${w} (${REASONS[duel.winReason] ?? duel.winReason}) in ${duel.turn} turni, LP ${duel.lp.join("/")}`);
+  for (const b of bots) { const a = (b as any).audit; if (a) for (const k of ["searches", "overrides", "samplesOk", "samplesFail", "vetoed", "searchMs"]) auditTot[k] = Math.round((auditTot[k] ?? 0) + (a[k] ?? 0)); if (a) auditTot.maxSearchMs = Math.round(Math.max(auditTot.maxSearchMs ?? 0, a.maxSearchMs ?? 0)); }
   duel.destroy();
 }
+console.log("audit:", JSON.stringify(auditTot));
 const secs = (performance.now() - t0) / 1000;
 console.log(`\n${games} duelli in ${secs.toFixed(1)} s | vittorie: ${JSON.stringify(Object.fromEntries(wins))} | retry totali ${totalRetry}`);
 if (missing.size) console.log(`script mancanti richiesti: ${[...missing].slice(0, 20).join(", ")}`);

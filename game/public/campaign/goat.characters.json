@@ -1,5 +1,5 @@
 {
-  "_nota": "Personaggi originali. Ogni personaggio puo' avere un ritratto in public/characters/<id>.png: se il file manca si usa il segnaposto. deck.kind: mixed = mazzo da N bustine (piu' vicino all'archetipo 'prefer'); ref = mazzo meta di riferimento con una quota 'missing' di carte sostituite da comuni.",
+  "_nota": "Personaggi originali. Ogni personaggio puo' avere un ritratto in public/characters/<id>.png: se il file manca si usa il segnaposto. deck.kind: mixed = mazzo da N bustine (piu' vicino all'archetipo 'prefer'); ref = mazzo meta di riferimento con una quota 'missing' di carte sostituite da comuni. ai.level: forza dell'AI da 1 (solo regole, sbaglia spesso) a 5 (prevede il tuo turno, non sbaglia), vedi src/ai/levels.ts.",
   "narratore": {
     "name": "",
     "title": "",
@@ -11,13 +11,13 @@
     "color": "#e3a35e",
     "deck": {
       "kind": "mixed",
-      "packs": 5,
+      "packs": 9,
       "prefer": "monarch"
     },
     "ai": {
-      "noise": 0.45
+      "level": 1
     },
-    "reward": 150,
+    "reward": 120,
     "dialogue": {
       "intro": "Anche tu hai appena iniziato? Perfetto, ho bisogno di qualcuno da battere!",
       "win": "Accidenti... la prossima volta ci metto piu' mostri.",
@@ -30,13 +30,13 @@
     "color": "#a587c7",
     "deck": {
       "kind": "mixed",
-      "packs": 6,
+      "packs": 10,
       "prefer": "chaos_recruiter"
     },
     "ai": {
-      "noise": 0.4
+      "level": 1
     },
-    "reward": 150,
+    "reward": 120,
     "dialogue": {
       "intro": "Mystic Tomato chiama Chaos Sorcerer, e le mie carte sono tutte in bustina protettiva. Trattale bene.",
       "win": "Hai giocato meglio tu. Le carte belle non bastano.",
@@ -49,13 +49,13 @@
     "color": "#4fae95",
     "deck": {
       "kind": "mixed",
-      "packs": 6,
+      "packs": 12,
       "prefer": "earth_aggro"
     },
     "ai": {
-      "noise": 0.35
+      "level": 2
     },
-    "reward": 200,
+    "reward": 160,
     "dialogue": {
       "intro": "Tra un trick e l'altro faccio un duello. Veloce, eh.",
       "win": "Ok, ok. Torno sulla tavola.",
@@ -68,13 +68,13 @@
     "color": "#7fa6d8",
     "deck": {
       "kind": "mixed",
-      "packs": 7,
+      "packs": 13,
       "prefer": "flip_control"
     },
     "ai": {
-      "noise": 0.3
+      "level": 2
     },
-    "reward": 200,
+    "reward": 160,
     "dialogue": {
       "intro": "...Posiziono un mostro coperto. Tocca a te.",
       "win": "Interessante.",
@@ -87,13 +87,13 @@
     "color": "#c06a9a",
     "deck": {
       "kind": "mixed",
-      "packs": 7,
+      "packs": 14,
       "prefer": "chaos_turbo"
     },
     "ai": {
-      "noise": 0.3
+      "level": 2
     },
-    "reward": 200,
+    "reward": 160,
     "dialogue": {
       "intro": "Thunder Dragon e' il drago piu' forte. Non si discute.",
       "win": "Il drago... e' caduto.",
@@ -107,12 +107,12 @@
     "deck": {
       "kind": "ref",
       "ref": "reasoning_gate",
-      "missing": 0.45
+      "missing": 0.25
     },
     "ai": {
-      "noise": 0.25
+      "level": 3
     },
-    "reward": 300,
+    "reward": 220,
     "dialogue": {
       "intro": "Reasoning: si dichiara un numero e si lascia decidere alla probabilita'. Vediamo quanto hai studiato.",
       "win": "Promosso. Torna in classe, adesso.",
@@ -126,12 +126,12 @@
     "deck": {
       "kind": "ref",
       "ref": "burn",
-      "missing": 0.4
+      "missing": 0.3
     },
     "ai": {
-      "noise": 0.2
+      "level": 3
     },
-    "reward": 300,
+    "reward": 220,
     "dialogue": {
       "intro": "Ho dieci minuti prima dell'assemblea. I tuoi Life Points ne dureranno cinque.",
       "win": "Va bene, hai il mio voto.",
@@ -145,12 +145,12 @@
     "deck": {
       "kind": "ref",
       "ref": "warrior",
-      "missing": 0.4
+      "missing": 0.2
     },
     "ai": {
-      "noise": 0.2
+      "level": 3
     },
-    "reward": 300,
+    "reward": 220,
     "dialogue": {
       "intro": "Il mio mazzo e' come la mia squadra: tutti guerrieri.",
       "win": "Bella partita. Ci rifacciamo.",
@@ -164,12 +164,12 @@
     "deck": {
       "kind": "ref",
       "ref": "chaos_turbo",
-      "missing": 0.2
+      "missing": 0.05
     },
     "ai": {
-      "noise": 0.1
+      "level": 4
     },
-    "reward": 600,
+    "reward": 400,
     "dialogue": {
       "intro": "Sei arrivato fin qui, eh? Vediamo se sei pronto per il Regionale.",
       "win": "...Va bene. Ci vediamo al torneo. E stavolta non mi trattengo.",
@@ -183,12 +183,12 @@
     "deck": {
       "kind": "ref",
       "ref": "earth_aggro",
-      "missing": 0.1
+      "missing": 0
     },
     "ai": {
-      "noise": 0.1
+      "level": 4
     },
-    "reward": 400,
+    "reward": 300,
     "dialogue": {
       "intro": "Primo turno. Giant Rat, Gigantes, Goblin Attack Force: picchio forte e subito.",
       "win": "Fuori al primo turno... che botta.",
@@ -205,9 +205,9 @@
       "missing": 0
     },
     "ai": {
-      "noise": 0.02
+      "level": 5
     },
-    "reward": 400,
+    "reward": 300,
     "dialogue": {
       "intro": "Metamorphosis su Scapegoat. Ti dice niente?",
       "win": "Non male, davvero.",
@@ -221,12 +221,12 @@
     "deck": {
       "kind": "ref",
       "ref": "flip_control",
-      "missing": 0.05
+      "missing": 0
     },
     "ai": {
-      "noise": 0.05
+      "level": 5
     },
-    "reward": 400,
+    "reward": 300,
     "dialogue": {
       "intro": "In semifinale si gioca con la testa, non con la fortuna.",
       "win": "La finale e' tua. Fai attenzione al Re.",
@@ -244,9 +244,9 @@
       "missing": 0
     },
     "ai": {
-      "noise": 0
+      "level": 5
     },
-    "reward": 1500,
+    "reward": 900,
     "dialogue": {
       "intro": "Tre anni da campione. Ogni carta del mio mazzo e' al suo posto. E la tua?",
       "win": "Il format... e' cambiato. E' il tuo turno, adesso.",

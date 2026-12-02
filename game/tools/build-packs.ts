@@ -68,10 +68,10 @@ const hasExtraPack = groups.extra.length >= 8;
 if (!hasExtraPack) { groups.monsters.push(...groups.extra); groups.extra = []; }
 
 const packs: PackDef[] = [
-  { id: "monsters", name: "Pacchetto Mostri", price: 300, cards: groups.monsters },
-  { id: "spells", name: "Pacchetto Magie", price: 250, cards: groups.spells },
-  { id: "traps", name: "Pacchetto Trappole", price: 250, cards: groups.traps },
-  ...(hasExtraPack ? [{ id: "extra", name: "Pacchetto Extra", price: 400, cards: groups.extra }] : []),
+  { id: "monsters", name: "Pacchetto Mostri", price: 380, cards: groups.monsters },
+  { id: "spells", name: "Pacchetto Magie", price: 320, cards: groups.spells },
+  { id: "traps", name: "Pacchetto Trappole", price: 320, cards: groups.traps },
+  ...(hasExtraPack ? [{ id: "extra", name: "Pacchetto Extra", price: 480, cards: groups.extra }] : []),
 ];
 const out: PhasePacks = { phase: phaseId, duplicateRefund: 20, packs };
 writeFileSync(join(ROOT, "data/phases", `${phaseId}.packs.json`), JSON.stringify(out, null, 1) + "\n");

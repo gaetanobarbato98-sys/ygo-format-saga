@@ -16,7 +16,9 @@ import { DuelSession, toCoreCard, type SelectMessage } from "../engine/duel";
 import { describe, type LoadedPhase } from "../engine/data";
 import type { Deck } from "../engine/types";
 import { RandomBot, type Agent } from "../ai/randomBot";
-import { SmartBot } from "../ai/smartBot";
+import { SmartBot, type LookaheadOpts } from "../ai/smartBot";
+import { aiLevel } from "../ai/levels";
+import type { AiWorkerClient } from "../ai/aiClient";
 import { cardDetailHtml, cardEl, escapeHtml, isFaceDown, type CardInfo } from "./cards";
 
 const HUMAN = 0;
@@ -39,11 +41,17 @@ export interface DuelOptions {
   onEnd: (result: { winner: number; lp: [number, number]; turns: number }) => void;
   /** solo per i test: anche il lato del giocatore lo gioca l'AI */
   autoplay?: boolean;
+  /** livello di forza dell'avversario (1-5, vedi ai/levels.ts) */
+  aiLevel?: number;
+  /** mazzi del format: l'AI forte li usa per immaginare le tue carte nascoste */
+  metaDecks?: Deck[];
+  /** worker per la ricerca dell'AI */
+  aiClient?: AiWorkerClient | null;
 }
 
 export class DuelScreen {
   private duel: DuelSession;
-  private bot: Agent;
+  private bot: SmartBot;
   private helper: RandomBot;
   private autoHuman: SmartBot | null = null;
   private pending: SelectMessage | null = null;
@@ -67,7 +75,10 @@ export class DuelScreen {
     const rand = mulberry32(Number(seed % 2147483647n));
     const allCards = Object.values(data.cards).map(toCoreCard);
     this.duel = new DuelSession(core, data, decks, seed, rand);
-    this.bot = new SmartBot(1, this.duel, mulberry32(Number(seed % 999983n) + 3), opts.noise, () => allCards);
+    const lvl = aiLevel(opts.aiLevel, opts.aiLevel === undefined ? opts.noise : undefined);
+    const look: LookaheadOpts = lvl.depth === 2 && opts.metaDecks?.length ? { ...lvl.look, metaDecks: opts.metaDecks } : {};
+    this.bot = new SmartBot(1, this.duel, mulberry32(Number(seed % 999983n) + 3), lvl.noise, () => allCards, lvl.depth > 0, look);
+    if (look.metaDecks) opts.aiClient?.startDuel(this.duel.orderedDecks, seed, look);
     this.helper = new RandomBot(mulberry32(Number(seed % 7919n) + 5), () => allCards);
     if (opts.autoplay) this.autoHuman = new SmartBot(0, this.duel, mulberry32(11), 0.05, () => allCards);
     this.alwaysAskChain = !!opts.alwaysAskChain;
@@ -126,7 +137,7 @@ export class DuelScreen {
         if (info) info.textContent = `${this.opts.opponentName} sta pensando…`;
       }
       // lascia al browser il tempo di disegnare prima che l'AI simuli le sue mosse
-      setTimeout(() => this.answer(this.bot.choose(msg, this.botAttempt)), isQuick(msg) ? 0 : (this.opts.aiDelayMs ?? 280));
+      setTimeout(() => this.botMove(msg), isQuick(msg) ? 0 : (this.opts.aiDelayMs ?? 280));
     } else if (this.autoHuman) {
       this.prompt(msg); // mostra comunque la richiesta, poi risponde l'AI
       const a = this.autoHuman;
@@ -134,6 +145,24 @@ export class DuelScreen {
     } else {
       this.prompt(msg);
     }
+  }
+
+  /** Mossa dell'avversario: le scelte veloci qui, la ricerca lunga nel Web Worker. */
+  private botMove(msg: SelectMessage) {
+    const quick = this.bot.chooseQuick(msg, this.botAttempt);
+    if (quick) return this.answer(quick);
+    const client = this.opts.aiClient;
+    if (!client || client.broken) return this.answer(this.bot.searchIdle(msg));
+    const t0 = performance.now();
+    client.idle(1, this.duel.history.slice(), msg, this.bot.exportState(), (Math.random() * 2 ** 31) | 0)
+      .then(({ resp, state }) => {
+        if (this.pending !== msg) return;
+        (globalThis as any).__aiWorkerCalls = ((globalThis as any).__aiWorkerCalls ?? 0) + 1;
+        this.bot.importState(state);
+        // un attimo di "riflessione" visibile anche quando la ricerca e' rapida
+        setTimeout(() => { if (this.pending === msg) this.answer(resp); }, Math.max(0, 250 - (performance.now() - t0)));
+      })
+      .catch((e) => { console.warn("AI worker:", e); if (this.pending === msg) this.answer(this.bot.searchIdle(msg)); });
   }
 
   private answer(resp: OcgResponse) {

@@ -9,7 +9,8 @@ import { addToCollection, openPack, type PhasePacks, type Rarity } from "../engi
 import type { Deck } from "../engine/types";
 import { autoBuild, rarityIndex } from "../game/deckbuilder";
 import { isUnlocked, nextTournamentOpponent, opponentDeck, type Campaign, type Character, type Location } from "../game/campaign";
-import { LOSS_CONSOLATION, SINGLE_PRICE, winReward } from "../game/economy";
+import { LOSS_CONSOLATION, REMATCH_SHARE, SINGLE_PRICE, winReward } from "../game/economy";
+import { AiWorkerClient } from "../ai/aiClient";
 import { SaveManager } from "../game/save";
 import { cardDetailHtml, cardEl, cleanName, escapeHtml } from "./cards";
 import { DuelScreen } from "./game";
@@ -207,13 +208,13 @@ export class GameApp {
     panel.innerHTML = `<h2>${escapeHtml(loc.name)}</h2><p class="sub">${escapeHtml(loc.desc)}</p>
       ${loc.shop ? `<button data-act="shop">Compra bustine</button>` : ""}
       ${merchantOpen ? `<button data-act="merchant" class="ghost">Il mercante di singole</button>` : loc.shop ? `<p class="sub">Il mercante di singole arriverà più avanti nella storia.</p>` : ""}
-      ${loc.tournament ? `<p class="sub">${next ? "Si gioca in ordine: vinci per passare al turno successivo." : "Torneo vinto!"}</p>` : ""}
+      ${loc.tournament ? `<p class="sub">${next ? `Si gioca in ordine e senza sconfitte: una partita persa e si riparte dal primo turno. Turno ${(pr.tourney?.length ?? 0) + 1} di ${loc.opponents.length}.` : "Torneo vinto!"}</p>` : ""}
       <div class="opponents"></div>`;
     const list = panel.querySelector(".opponents")!;
     for (const id of loc.opponents) {
       const ch = this.c.characters[id];
-      const beaten = pr.beaten.includes(id);
-      const available = !loc.tournament || id === next || beaten;
+      const beaten = loc.tournament ? !!pr.tourney?.includes(id) : pr.beaten.includes(id);
+      const available = !loc.tournament ? true : next ? id === next : true;
       const row = document.createElement("div");
       row.className = `opp ${beaten ? "beaten" : ""} ${available ? "" : "waiting"}`;
       row.append(this.portrait(id));
@@ -311,11 +312,21 @@ export class GameApp {
       const seed = BigInt(Math.floor(Math.random() * 2 ** 31)) + 1n;
       new DuelScreen(this.root, this.c.core, this.c.data, [pr.deck!, opp], seed, {
         opponentName: ch.name, opponentColor: ch.color, noise: ch.ai?.noise ?? 0,
+        aiLevel: ch.ai?.level, metaDecks: Object.values(this.c.refs), aiClient: this.aiClient(),
         alwaysAskChain: this.save.data.settings.alwaysAskChain, aiDelayMs: this.save.data.settings.aiSpeedMs,
         onEnd: (r) => this.afterDuel(id, loc, r.winner, r.lp[0]),
         autoplay: location.hash.includes("autoplay"),
       });
     });
+  }
+
+  private worker: AiWorkerClient | null | undefined;
+  /** un solo Web Worker per l'AI, creato al primo duello che ne ha bisogno */
+  private aiClient(): AiWorkerClient | null {
+    if (this.worker === undefined) {
+      try { this.worker = typeof Worker !== "undefined" ? new AiWorkerClient(this.c.data) : null; } catch { this.worker = null; }
+    }
+    return this.worker;
   }
 
   private afterDuel(id: string, loc: Location, winner: number, lpLeft: number) {
@@ -324,17 +335,24 @@ export class GameApp {
     const won = winner === 0;
     const first = won && !pr.beaten.includes(id);
     // la rivincita contro un avversario gia' battuto paga meta'
-    const base = (ch.reward ?? 150) * (first ? 1 : 0.5);
+    const base = (ch.reward ?? 150) * (first ? 1 : REMATCH_SHARE);
     const gain = won ? winReward(base, lpLeft) : LOSS_CONSOLATION;
     this.save.data.money += gain;
     if (won) { pr.wins++; if (first) pr.beaten.push(id); } else pr.losses++;
+    // torneo: si avanza solo vincendo di fila, una sconfitta fa ricominciare dal primo turno
+    let tourneyReset = false;
+    if (loc.tournament) {
+      if (won) pr.tourney = [...(pr.tourney ?? []).filter((x) => x !== id), id];
+      else { tourneyReset = true; pr.tourney = []; }
+    }
     this.refreshMerchant();
-    const bossBeaten = won && ch.boss;
+    const bossBeaten = won && ch.boss && (!loc.tournament || loc.opponents.every((o) => pr.tourney?.includes(o)));
     if (bossBeaten) pr.completed = true;
     this.save.persist();
     const s = this.screen(`<div class="dialogue"><div class="who"></div><div class="bubble"><b>${escapeHtml(ch.name)}</b>
       <p>${escapeHtml((won ? ch.dialogue?.win : ch.dialogue?.lose) ?? "")}</p>
       <p class="reward">${won ? "Vittoria" : "Sconfitta"} · +${gain} 🪙</p>
+      ${tourneyReset ? `<p class="sub">Sei fuori dal torneo: per riprovare dovrai ripartire dal primo turno.</p>` : ""}
       <button data-act="ok">${bossBeaten ? "Fine capitolo" : "Torna alla mappa"}</button></div></div>`, "center");
     s.querySelector(".who")!.append(this.portrait(id, true));
     this.on('[data-act="ok"]', () => bossBeaten ? this.chapterEnd() : this.map());

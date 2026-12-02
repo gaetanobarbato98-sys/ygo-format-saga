@@ -19,6 +19,8 @@ export interface PhaseProgress {
   activeDeck?: number;
   /** avversari battuti (id) */
   beaten: string[];
+  /** torneo in corso: avversari battuti di fila (una sconfitta lo azzera) */
+  tourney?: string[];
   /** fase completata (boss battuto) */
   completed: boolean;
   wins: number;

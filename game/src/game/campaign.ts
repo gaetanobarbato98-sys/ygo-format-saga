@@ -37,7 +37,8 @@ export interface Character {
   boss?: boolean;
   portrait?: string;
   deck?: { kind: "mixed"; packs: number; prefer?: string } | { kind: "ref"; ref: string; missing: number };
-  ai?: { noise: number };
+  /** level: 1-5 (vedi ai/levels.ts); noise opzionale per forzare gli errori */
+  ai?: { level?: number; noise?: number };
   reward?: number;
   dialogue?: { intro: string; win: string; lose: string };
 }
@@ -51,7 +52,8 @@ export function isUnlocked(u: Unlock, progress: PhaseProgress, campaign: Campaig
 
 /** Nel torneo si affrontano gli avversari in ordine: ritorna il prossimo, o null se finito. */
 export function nextTournamentOpponent(loc: Location, progress: PhaseProgress): string | null {
-  return loc.opponents.find((o) => !progress.beaten.includes(o)) ?? null;
+  const run = progress.tourney ?? [];
+  return loc.opponents.find((o) => !run.includes(o)) ?? null;
 }
 
 /** Generatore pseudo-casuale deterministico da una stringa (stesso personaggio = stesso mazzo). */
@@ -92,8 +94,10 @@ export function opponentDeck(id: string, ch: Character, data: PhaseData, packs: 
   // rispetta comunque i limiti della banlist anche dopo le sostituzioni
   const tally = new Map<number, number>();
   const legal = main.filter((c) => { const n = (tally.get(c) ?? 0) + 1; tally.set(c, n); return n <= (limits[c] ?? 0); });
-  const fill = commons(0x1 | 0x2 | 0x4).length ? packs.packs.flatMap((p) => p.cards).filter((c) => c.rarity === "common") : [];
-  while (legal.length < 40 && fill.length) {
+  // se la banlist ha tolto copie, si completa a 40 con altre carte delle buste (prima le comuni)
+  const pool = packs.packs.flatMap((p) => p.cards);
+  const fill = [...pool.filter((c) => c.rarity === "common"), ...pool];
+  for (let guard = 0; legal.length < 40 && fill.length && guard < 5000; guard++) {
     const c = fill[Math.floor(rand() * fill.length)].code;
     if ((tally.get(c) ?? 0) < (limits[c] ?? 0) && !(data.cards[c].type & (0x40 | 0x2000 | 0x800000 | 0x4000000))) { legal.push(c); tally.set(c, (tally.get(c) ?? 0) + 1); }
   }

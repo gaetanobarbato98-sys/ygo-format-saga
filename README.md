@@ -16,6 +16,8 @@ Pendulum 2015, Link 2018). Ogni fase ha il suo card pool, la sua banlist e le su
 
 Strumenti di bilanciamento: `npm run sim`, `npm run pack-sim`, `npx tsx tools/campaign-check.ts goat`.
 
+Revisione automatica dell'AI: `npm run review` (nella cartella `game`) gioca 40 partite AI contro AI e scrive in `ai-review.md` le mosse sospette (attacchi suicidi, letali mancati, Pot of Greed non usato, partite bloccate, mosse che un'analisi più profonda giudica molto peggiori dell'alternativa).
+
 ## Storia: M0, prototipo tecnico
 
 Piattaforma scelta: **TypeScript + ocgcore in WebAssembly** ([ocgcore-wasm](https://github.com/n1xx1/ocgcore-wasm)).

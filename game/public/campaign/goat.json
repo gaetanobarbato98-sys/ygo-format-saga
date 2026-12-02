@@ -49,7 +49,7 @@
       "y": 68,
       "unlock": {
         "beatenFrom": "negozio",
-        "count": 1
+        "count": 2
       },
       "opponents": [
         "davide",
@@ -65,7 +65,7 @@
       "y": 22,
       "unlock": {
         "beatenFrom": "parco",
-        "count": 2
+        "count": 3
       },
       "opponents": [
         "rinaldi",
@@ -81,7 +81,7 @@
       "y": 62,
       "unlock": {
         "beatenFrom": "scuola",
-        "count": 2
+        "count": 3
       },
       "opponents": [
         "nico"
@@ -90,7 +90,7 @@
     {
       "id": "torneo",
       "name": "Torneo Regionale 2005",
-      "desc": "Tre turni di eliminazione diretta, poi la finale contro il campione in carica.",
+      "desc": "Tre turni di eliminazione diretta, poi la finale contro il campione in carica. Si vince solo battendo tutti di fila: una sconfitta e si ricomincia dal primo turno.",
       "x": 86,
       "y": 40,
       "unlock": {

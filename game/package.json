@@ -10,7 +10,8 @@
     "validate": "tsx tools/validate-decks.ts goat ../decks/goat/ref",
     "pack-sim": "tsx tools/pack-sim.ts goat",
     "images": "tsx tools/fetch-images.ts goat",
-    "prebuild": "tsx tools/fetch-images.ts goat --check"
+    "prebuild": "tsx tools/fetch-images.ts goat --check",
+    "review": "tsx tools/ai-review.ts goat --games 40 --out ai-review.md"
   },
   "license": "AGPL-3.0-or-later",
   "dependencies": {

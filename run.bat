@@ -20,8 +20,18 @@ if errorlevel 1 goto :oldnode
 rem ---- aggiornamento del gioco -------------------------------------------------
 if not exist ".git" goto :data
 echo [1/5] Controllo aggiornamenti del gioco...
+rem i file rigenerati a ogni avvio (bustine, package-lock) bloccherebbero il pull: si ripristinano
+git checkout -q -- "data/phases/*.packs.json" game/package-lock.json 2>nul
 git pull --ff-only
-if errorlevel 1 echo       aggiornamento saltato - modifiche locali o niente rete
+if errorlevel 1 (
+  echo.
+  echo  [ATTENZIONE] Aggiornamento NON riuscito: stai per giocare la versione vecchia.
+  echo  File modificati in locale:
+  git status --short
+  echo  Per forzare l'aggiornamento: git reset --hard origin/main  ^(i salvataggi nel browser non si toccano^)
+  echo.
+  pause
+)
 
 :data
 echo [2/5] Dati delle carte...

@@ -426,3 +426,9 @@ button.sm { padding: 5px 10px; font-size: 13px; }
   .duel::before { content: "↻ Gira il telefono in orizzontale per giocare meglio"; position: fixed; z-index: 50; left: 8px; right: 8px; top: 8px;
     text-align: center; padding: 8px; border-radius: 10px; background: rgba(217,180,90,.95); color: #1d1a17; font-weight: 700; font-size: 13px; }
 }
+
+/* ---- impostazioni ---- */
+.box.settings h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
+.box.settings label { display: flex; gap: 8px; align-items: center; margin: 4px 0; cursor: pointer; }
+.box.settings .row { display: flex; gap: 14px; flex-wrap: wrap; }
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }

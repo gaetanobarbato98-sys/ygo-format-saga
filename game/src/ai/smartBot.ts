@@ -53,6 +53,7 @@ type Role =
   | "moon"        // Book of Moon: solo con un bersaglio avversario scoperto che valga la carta
   | "burn"        // trappole che fanno danno: nel turno avversario, appena possibile
   | "dimFusion"   // Dimension Fusion: solo se abbiamo piu' mostri banditi dell'avversario
+  | "metamorph"   // Metamorphosis: solo sacrificando un token o un mostro debole (Scapegoat -> Thousand-Eyes Restrict)
   | "never";      // non attivare di propria iniziativa
 
 const ROLES: Record<string, Role> = {
@@ -69,7 +70,7 @@ const ROLES: Record<string, Role> = {
   "torrential tribute": "onSummon", "bottomless trap hole": "onSummon", "trap hole": "onSummon", "ring of destruction": "onSummon",
   "compulsory evacuation device": "onSummon", "widespread ruin": "onAttack",
   "solemn judgment": "negate", "magic jammer": "negate", "seven tools of the bandit": "negate",
-  "scapegoat": "holdQuick", "book of moon": "moon",
+  "scapegoat": "holdQuick", "book of moon": "moon", "metamorphosis": "metamorph",
   // Burn / Reasoning Gate / Monarch / Earth
   "tremendous fire": "draw", "wave-motion cannon": "draw", "level limit - area b": "draw", "swords of revealing light": "draw",
   "gaia power": "draw", "monster gate": "draw", "reasoning": "draw", "dimension fusion": "dimFusion", "return from the different dimension": "draw",
@@ -473,6 +474,8 @@ export class SmartBot implements Agent {
         return big && (inOwnTurn || this.window.endPhase);
       }
       case "burn": return !inOwnTurn;
+      case "metamorph":
+        return inOwnTurn && this.monsters(this.me).some((m) => this.faceUp(m) && (this.isToken(m.code) || this.value(m.code, m) <= 1200));
       case "dimFusion": {
         const ban = (p: 0 | 1) => (this.duel.query(p, OcgLocation.REMOVED, this.me).filter((c) => c && c.code && ((this.card(c.code)?.type ?? 0) & T.MONSTER) && (c.position & 0x5)) as CardView[]).length;
         const mineB = ban(this.me), theirs = ban(this.opp);
@@ -946,6 +949,14 @@ export class SmartBot implements Agent {
     const sets = (this.noNormal ? [] : msg.monster_sets).map((c, i) => ({ c, i, d: this.card(c.code) }))
       .filter((x) => tributeCost(x.c.code) === 0)
       .sort((a, b) => Number(!!(b.d && b.d.type & T.FLIP)) - Number(!!(a.d && a.d.type & T.FLIP)) || (b.d?.defense ?? 0) - (a.d?.defense ?? 0));
+    // piano Monarch: con un Monarch in mano e campo vuoto si mette giu' il mostro che vale meno, da sacrificare al turno dopo
+    if (this.plan.monarch && this.monsters(this.me).length === 0 && sets.length) {
+      const hand = (this.duel.query(this.me, OcgLocation.HAND) as (CardView | null)[]).filter(Boolean) as CardView[];
+      if (hand.some((h) => /Monarch$/.test(this.duel.name(h.code)))) {
+        const fodder = sets.slice().sort((a, b) => this.value(a.c.code) - this.value(b.c.code))[0];
+        if (fresh(k("mset", fodder.c))) return act(SelectIdleCMDAction.SELECT_MONSTER_SET, fodder.i, k("mset", fodder.c));
+      }
+    }
     const flipSet = sets.find((x) => x.d && x.d.type & T.FLIP);
     if (flipSet && fresh(k("mset", flipSet.c))) return act(SelectIdleCMDAction.SELECT_MONSTER_SET, flipSet.i, k("mset", flipSet.c));
     // nessun Flip: evoca comunque il migliore se regge in attacco, altrimenti copri il piu' difensivo

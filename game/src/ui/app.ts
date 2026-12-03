@@ -37,6 +37,7 @@ export class GameApp {
     this.rarity = rarityIndex(c.packs);
     this.limits = Object.fromEntries(Object.entries(c.data.pool).map(([k, e]) => [k, e.limit]));
     this.settleInterrupted();
+    document.body.classList.toggle("no-anim", !!this.save.data.settings.noAnim);
     this.title();
   }
 
@@ -67,11 +68,12 @@ export class GameApp {
   private hud() {
     return `<div class="hud"><span class="chapter">${escapeHtml(this.c.campaign.title)} · ${escapeHtml(this.c.campaign.subtitle)}</span>
       <span class="money">🪙 ${this.save.data.money}</span>
-      <button data-act="map" class="ghost">Mappa</button><button data-act="shopnav" class="ghost">Negozio</button><button data-act="deck" class="ghost">Il mio mazzo</button></div>`;
+      <button data-act="map" class="ghost">Mappa</button><button data-act="shopnav" class="ghost">Negozio</button><button data-act="deck" class="ghost">Il mio mazzo</button><button data-act="settings" class="ghost" title="Impostazioni">⚙</button></div>`;
   }
   private bindHud() {
     this.on('[data-act="map"]', () => this.map());
     this.on('[data-act="deck"]', () => this.deckEditor());
+    this.on('[data-act="settings"]', () => this.settings());
     this.on('[data-act="shopnav"]', () => this.shop());
   }
 
@@ -82,8 +84,10 @@ export class GameApp {
       <h1>YGO Format Saga</h1><p class="sub">Un'avventura attraverso le epoche del gioco</p>
       ${has ? `<button data-act="continue">Continua</button>` : ""}
       <button data-act="new" class="${has ? "ghost" : ""}">Nuova partita</button>
+      <button data-act="settings" class="ghost">Impostazioni e salvataggi</button>
       <p class="fine">Fan game non ufficiale · Yu-Gi-Oh! è un marchio di Shueisha e Konami</p></div>`, "center");
     this.on('[data-act="continue"]', () => this.map());
+    this.on('[data-act="settings"]', () => this.settings(() => this.title()));
     this.on('[data-act="new"]', () => {
       if (has && !confirm("Iniziare una nuova partita? Il salvataggio attuale verra' cancellato.")) return;
       this.save.reset();
@@ -91,6 +95,51 @@ export class GameApp {
       this.save.persist();
       this.dialogue(this.c.campaign.intro, () => this.choosePacks());
     });
+  }
+
+  /** Impostazioni: velocita' dell'avversario, risposte, animazioni, salvataggio da esportare/importare. */
+  private settings(back?: () => void) {
+    const st = this.save.data.settings;
+    const box = document.createElement("div");
+    box.className = "modal";
+    const speed = (v: number, l: string) => `<label><input type="radio" name="spd" value="${v}" ${st.aiSpeedMs === v ? "checked" : ""}> ${l}</label>`;
+    box.innerHTML = `<div class="box settings"><h2>Impostazioni</h2>
+      <h4>Velocita' dell'avversario</h4><div class="row">${speed(600, "Lenta")}${speed(280, "Normale")}${speed(80, "Veloce")}</div>
+      <h4>Risposte</h4><label><input type="checkbox" name="ask" ${st.alwaysAskChain ? "checked" : ""}> Chiedimi sempre se voglio rispondere (anche nei momenti meno importanti)</label>
+      <h4>Grafica</h4><label><input type="checkbox" name="anim" ${st.noAnim ? "checked" : ""}> Riduci le animazioni</label>
+      <h4>Salvataggio</h4><p class="sub">Per spostare la partita tra PC e telefono: esporta il file da un dispositivo e importalo sull'altro.</p>
+      <div class="row"><button data-s="export" class="ghost">Esporta salvataggio</button><button data-s="import" class="ghost">Importa salvataggio</button>
+      <input type="file" accept=".json,application/json" hidden></div>
+      <div class="opts"><button data-s="close">Fatto</button></div></div>`;
+    document.body.append(box);
+    const close = () => { box.remove(); (back ?? (() => this.map()))(); };
+    box.querySelectorAll<HTMLInputElement>("input[name=spd]").forEach((r) => (r.onchange = () => { st.aiSpeedMs = Number(r.value); this.save.persist(); }));
+    (box.querySelector("input[name=ask]") as HTMLInputElement).onchange = (e) => { st.alwaysAskChain = (e.target as HTMLInputElement).checked; this.save.persist(); };
+    (box.querySelector("input[name=anim]") as HTMLInputElement).onchange = (e) => {
+      st.noAnim = (e.target as HTMLInputElement).checked; this.save.persist();
+      document.body.classList.toggle("no-anim", !!st.noAnim);
+    };
+    (box.querySelector('[data-s="export"]') as HTMLElement).onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([this.save.exportText()], { type: "application/json" }));
+      a.download = `ygo-format-saga-salvataggio-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+    const file = box.querySelector("input[type=file]") as HTMLInputElement;
+    (box.querySelector('[data-s="import"]') as HTMLElement).onclick = () => file.click();
+    file.onchange = async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (!confirm("Importare questo salvataggio? Quello attuale su questo dispositivo verra' sostituito.")) return;
+      const err = this.save.importText(await f.text());
+      if (err) { alert(err); return; }
+      document.body.classList.toggle("no-anim", !!this.save.data.settings.noAnim);
+      box.remove();
+      this.toast("Salvataggio importato.");
+      this.title();
+    };
+    (box.querySelector('[data-s="close"]') as HTMLElement).onclick = close;
   }
 
   /**

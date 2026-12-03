@@ -40,7 +40,7 @@ export interface SaveData {
   phases: Record<string, PhaseProgress>;
   /** carta "cimelio" scelta a fine fase (solo vetrina) */
   relics: Record<string, number>;
-  settings: { alwaysAskChain: boolean; aiSpeedMs: number };
+  settings: { alwaysAskChain: boolean; aiSpeedMs: number; noAnim?: boolean };
 }
 
 export interface SaveStorage {
@@ -86,5 +86,20 @@ export class SaveManager {
     return (this.data.phases[id] ??= newPhaseProgress());
   }
   persist() { this.storage.store(JSON.stringify(this.data)); }
+  /** testo del salvataggio da scaricare (per spostarlo tra PC e telefono) */
+  exportText() { return JSON.stringify({ app: "ygo-format-saga", ...this.data }); }
+  /** carica un salvataggio esportato; ritorna un messaggio d'errore oppure null se tutto ok */
+  importText(raw: string): string | null {
+    let d: SaveData & { app?: string };
+    try { d = JSON.parse(raw); } catch { return "Il file non e' un salvataggio valido."; }
+    if (!d || typeof d !== "object" || d.app !== "ygo-format-saga") return "Il file non e' un salvataggio di YGO Format Saga.";
+    if (d.version !== SAVE_VERSION) return "Il salvataggio e' di una versione del gioco non compatibile.";
+    if (typeof d.money !== "number" || !d.phases || typeof d.phases !== "object") return "Il salvataggio e' danneggiato.";
+    delete d.app;
+    d.settings = Object.assign({ alwaysAskChain: false, aiSpeedMs: 280 }, d.settings);
+    this.data = d;
+    this.persist();
+    return null;
+  }
   reset() { this.data = newSave(); this.storage.clear(); }
 }

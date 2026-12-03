@@ -17,9 +17,11 @@ export const AI_LEVELS: Record<number, AiLevel> = {
   3: { depth: 2, noise: 0.03, look: { samples: 2, candidates: 5 } },
   4: { depth: 2, noise: 0.01, look: { samples: 4, candidates: 7 } },
   5: { depth: 2, noise: 0, look: { samples: 5, candidates: 9 } },
+  /** Duellanti Leggendari: tutto al massimo */
+  6: { depth: 2, noise: 0, look: { samples: 7, candidates: 11 } },
 };
 
 export function aiLevel(level: number | undefined, noiseOverride?: number): AiLevel {
-  const l = AI_LEVELS[Math.max(1, Math.min(5, level ?? 2))];
+  const l = AI_LEVELS[Math.max(1, Math.min(6, level ?? 2))];
   return noiseOverride === undefined ? l : { ...l, noise: noiseOverride };
 }

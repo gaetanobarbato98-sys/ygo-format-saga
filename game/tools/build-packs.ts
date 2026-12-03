@@ -42,8 +42,11 @@ const autoRarity = (code: number): Rarity => {
   return "common";
 };
 
+// carte esclusive: si vincono solo battendo i Duellanti Leggendari, quindi niente bustine
+const phaseCfg = JSON.parse(readFileSync(join(ROOT, "data/phases", `${phaseId}.json`), "utf-8"));
+const exclusive = new Set<string>((phaseCfg.exclusive ?? []).map((n: string) => n.toLowerCase()));
 const groups: Record<string, PackDef["cards"]> = { monsters: [], spells: [], traps: [], extra: [] };
-for (const code of [...usage.keys()].sort((a, b) => cards[a].name.localeCompare(cards[b].name))) {
+for (const code of [...usage.keys()].filter((c) => !exclusive.has(clean(cards[c].name).toLowerCase())).sort((a, b) => cards[a].name.localeCompare(cards[b].name))) {
   const rarity = overrides[clean(cards[code].name)] ?? autoRarity(code);
   groups[category(code)].push({ code, rarity });
 }

@@ -10,6 +10,7 @@
  * Le carte con ID speciali (versioni GOAT / pre-errata) usano l'immagine della carta originale (alias).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
 const phaseId = process.argv[2] ?? "goat";
@@ -48,6 +49,17 @@ const imageId = (code: number) => {
   while (cards[c]?.alias && hops++ < 3) c = cards[c].alias;
   return c;
 };
+// retro delle carte: preso dalla grafica di YGOPro inclusa in ProjectIgnis/Distribution (gia' scaricata in vendor/)
+const backFile = join(outDir, "back.jpg");
+if (!existsSync(backFile) && !checkOnly) {
+  const dist = resolve(import.meta.dirname, "../../vendor/Distribution");
+  for (const src of ["skin/YGOPro Percy/textures/cover.jpg", "textures/cover.png"]) {
+    try {
+      const buf = execFileSync("git", ["-C", dist, "show", `HEAD:${src}`], { maxBuffer: 20 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+      if (buf.length > 1000) { writeFileSync(backFile, buf); console.log(`Retro delle carte: ${src}`); break; }
+    } catch { /* si prova il successivo; senza retro il gioco usa quello disegnato */ }
+  }
+}
 const manifest: Record<number, number> = {};
 for (const c of needed) manifest[c] = imageId(c);
 const ids = [...new Set(Object.values(manifest))];
@@ -63,6 +75,8 @@ if (checkOnly) {
   }
   process.exit(0);
 }
+
+if (!missing.length) process.exit(0);
 
 // indirizzi ufficiali delle immagini presi dall'API (una sola chiamata, salvata in cache)
 const apiCache = join(outDir, "ygoprodeck-cardinfo.json");

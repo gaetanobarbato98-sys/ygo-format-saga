@@ -50,6 +50,17 @@ export function imageUrl(code: number, data: LoadedPhase, big = false) {
   return `${BASE}cards/${big ? "" : "small/"}${id}.jpg`;
 }
 
+/** Retro delle carte (scaricato con le immagini); se manca resta il retro disegnato in CSS. */
+function backImg(): HTMLElement {
+  const img = document.createElement("img");
+  img.className = "back-img";
+  img.src = `${BASE}cards/back.jpg`;
+  img.alt = "";
+  img.draggable = false;
+  img.onerror = () => { const e = document.createElement("div"); e.className = "emblem"; img.replaceWith(e); };
+  return img;
+}
+
 /** Crea l'elemento DOM di una carta. `hidden` = coperta e non visibile a chi guarda.
  *  `stats` = mostra ATK/DEF attuali sopra l'immagine (mostri sul terreno). */
 export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false, stats = false): HTMLElement {
@@ -59,7 +70,7 @@ export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false,
   const row = data.cards[info.code];
   const faceDown = isFaceDown(info.position);
   if (isDefense(info.position)) el.classList.add("defense");
-  if (hidden || !row) { el.classList.add("back"); el.innerHTML = `<div class="emblem"></div>`; return el; }
+  if (hidden || !row) { el.classList.add("back"); el.append(backImg()); return el; }
   if (faceDown) el.classList.add("facedown-own");
   const type = info.type ?? row.type;
   const isMonster = (type & T.MONSTER) !== 0;
@@ -70,6 +81,13 @@ export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false,
   img.draggable = false;
   img.onerror = () => console.error(`immagine mancante per ${info.code} ${row.name}`);
   el.append(img);
+  // nostra carta coperta: si vede cosa e', ma col retro nell'angolo e la scritta "coperta"
+  if (faceDown) {
+    const mark = document.createElement("div");
+    mark.className = "fd-mark";
+    mark.append(backImg());
+    el.append(mark);
+  }
   if (stats && isMonster && !faceDown) {
     const atk = info.attack ?? row.attack, def = info.defense ?? row.defense;
     const b = document.createElement("div");

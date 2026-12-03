@@ -58,13 +58,29 @@
       ]
     },
     {
+      "id": "porto",
+      "name": "Molo dei Pescatori",
+      "x": 10,
+      "y": 84,
+      "desc": "Tavoli di legno, odore di salsedine e duellanti che giocano da prima che tu nascessi. Qui si impara a perdere bene.",
+      "unlock": {
+        "beatenFrom": "parco",
+        "count": 3
+      },
+      "opponents": [
+        "gino",
+        "marta",
+        "ivan"
+      ]
+    },
+    {
       "id": "scuola",
       "name": "Liceo Volta",
       "desc": "Durante l'intervallo, in fondo al cortile, si gioca sul serio.",
       "x": 60,
       "y": 22,
       "unlock": {
-        "beatenFrom": "parco",
+        "beatenFrom": "porto",
         "count": 3
       },
       "opponents": [
@@ -74,13 +90,29 @@
       ]
     },
     {
+      "id": "salagiochi",
+      "name": "Sala Giochi Neon",
+      "x": 84,
+      "y": 82,
+      "desc": "Tra cabinati e luci al neon c'e' un tavolo dove si gioca a soldi veri. Qui il meta lo conoscono tutti.",
+      "unlock": {
+        "beatenFrom": "scuola",
+        "count": 3
+      },
+      "opponents": [
+        "leo",
+        "greta",
+        "sandro"
+      ]
+    },
+    {
       "id": "centro",
       "name": "Centro Comunitario",
       "desc": "Il sabato c'e' il torneo locale. Nico ti aspetta qui.",
       "x": 68,
       "y": 62,
       "unlock": {
-        "beatenFrom": "scuola",
+        "beatenFrom": "salagiochi",
         "count": 3
       },
       "opponents": [
@@ -102,6 +134,75 @@
         "bianca",
         "federico",
         "vittorio"
+      ]
+    },
+    {
+      "id": "vicolo",
+      "name": "Il Vicolo dei Gemelli",
+      "x": 38,
+      "y": 10,
+      "offPath": true,
+      "legend": true,
+      "desc": "Dicono che due fratelli giochino qui ogni sera, sempre in coppia, sempre in vantaggio. Chi li batte esce con le loro carte migliori.",
+      "unlock": {
+        "beatenFrom": "parco",
+        "count": 3
+      },
+      "opponents": [
+        "gemelli"
+      ]
+    },
+    {
+      "id": "faro",
+      "name": "Il Faro di Capo Nero",
+      "x": 9,
+      "y": 56,
+      "offPath": true,
+      "legend": true,
+      "desc": "Il guardiano del faro non scende in citta' da anni. Custodisce una sola carta, e la cede solo a chi lo batte due volte.",
+      "unlock": {
+        "beatenFrom": "scuola",
+        "count": 3
+      },
+      "opponents": [
+        "guardiano"
+      ]
+    },
+    {
+      "id": "specchi",
+      "name": "La Galleria degli Specchi",
+      "x": 50,
+      "y": 92,
+      "offPath": true,
+      "legend": true,
+      "desc": "Un vecchio luna park chiuso. Al centro del labirinto di specchi aspetta una duellante che non ha mai perso una sfida.",
+      "unlock": {
+        "beaten": "nico"
+      },
+      "opponents": [
+        "regina"
+      ]
+    },
+    {
+      "id": "rovine",
+      "name": "Le Rovine del Caos",
+      "x": 86,
+      "y": 12,
+      "offPath": true,
+      "legend": true,
+      "desc": "Solo chi ha battuto la Regina degli Specchi conosce la strada. Il Cavaliere del Caos gioca la carta piu' temuta del format.",
+      "unlock": {
+        "all": [
+          {
+            "beaten": "regina"
+          },
+          {
+            "beaten": "nico"
+          }
+        ]
+      },
+      "opponents": [
+        "cavaliere"
       ]
     }
   ],

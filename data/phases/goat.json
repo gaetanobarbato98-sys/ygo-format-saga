@@ -3,8 +3,28 @@
   "name": "Goat Format (aprile 2005)",
   "year": 2005,
   "duel_mode": "GOAT",
-  "lflist": { "file": "LFLists/GOAT.lflist.conf", "section": "2005.4 GOAT" },
+  "lflist": {
+    "file": "LFLists/GOAT.lflist.conf",
+    "section": "2005.4 GOAT"
+  },
   "core_lib": "ygopro-core/build/libocgcore.so",
-  "databases": ["BabelCDB/goat-entries.cdb", "BabelCDB/cards.cdb", "BabelCDB/cards-unofficial.cdb"],
-  "script_dirs": ["CardScripts", "CardScripts/goat", "CardScripts/pre-errata", "CardScripts/official", "CardScripts/unofficial"]
+  "databases": [
+    "BabelCDB/goat-entries.cdb",
+    "BabelCDB/cards.cdb",
+    "BabelCDB/cards-unofficial.cdb"
+  ],
+  "script_dirs": [
+    "CardScripts",
+    "CardScripts/goat",
+    "CardScripts/pre-errata",
+    "CardScripts/official",
+    "CardScripts/unofficial"
+  ],
+  "exclusive": [
+    "Pot of Greed",
+    "Delinquent Duo",
+    "Mirror Force",
+    "Black Luster Soldier - Envoy of the Beginning"
+  ],
+  "_exclusive_nota": "Carte che non escono nelle bustine ne' dal mercante: si vincono battendo i Duellanti Leggendari (campo 'prize' dei personaggi)."
 }

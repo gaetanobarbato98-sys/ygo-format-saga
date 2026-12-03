@@ -21,6 +21,8 @@ export interface PhaseProgress {
   beaten: string[];
   /** duello in corso: se la pagina viene chiusa o ricaricata a meta', conta come sconfitta */
   activeDuel?: { opp: string; loc: string };
+  /** sfida al meglio di 3 in corso (Duellanti Leggendari) */
+  match?: { opp: string; w: number; l: number };
   /** torneo in corso: avversari battuti di fila (una sconfitta lo azzera) */
   tourney?: string[];
   /** fase completata (boss battuto) */

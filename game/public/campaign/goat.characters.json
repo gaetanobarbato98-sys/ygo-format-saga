@@ -1,5 +1,5 @@
 {
-  "_nota": "Personaggi originali. Ogni personaggio puo' avere un ritratto in public/characters/<id>.png: se il file manca si usa il segnaposto. deck.kind: mixed = mazzo da N bustine (piu' vicino all'archetipo 'prefer'); ref = mazzo meta di riferimento con una quota 'missing' di carte sostituite da comuni. ai.level: forza dell'AI da 1 (solo regole, sbaglia spesso) a 5 (prevede il tuo turno, non sbaglia), vedi src/ai/levels.ts.",
+  "_nota": "Personaggi originali. Ogni personaggio puo' avere un ritratto in public/characters/<id>.png: se il file manca si usa il segnaposto. deck.kind: mixed = mazzo da N bustine (piu' vicino all'archetipo 'prefer'); ref = mazzo meta di riferimento con una quota 'missing' di carte sostituite da comuni. ai.level: forza dell'AI da 1 (solo regole, sbaglia spesso) a 5 (prevede il tuo turno, non sbaglia), vedi src/ai/levels.ts. match: sfida al meglio di N. prize: carta esclusiva (vedi data/phases/<fase>.json 'exclusive'). legend: Duellante Leggendario.",
   "narratore": {
     "name": "",
     "title": "",
@@ -252,5 +252,215 @@
       "win": "Il format... e' cambiato. E' il tuo turno, adesso.",
       "lose": "Il trono resta mio. Torna l'anno prossimo."
     }
+  },
+  "gino": {
+    "name": "Gino",
+    "title": "Pescatore di giorno, duellante di sera",
+    "color": "#6a9fb5",
+    "deck": {
+      "kind": "mixed",
+      "packs": 13,
+      "prefer": "burn"
+    },
+    "ai": {
+      "level": 2
+    },
+    "reward": 170,
+    "dialogue": {
+      "intro": "Tu sei quello nuovo, eh? Siediti. Al molo si gioca piano, ma si fa male.",
+      "win": "Bravo, ragazzo. Torna quando vuoi: il tavolo e' sempre qui.",
+      "lose": "Il mare insegna la pazienza. Anche il duello."
+    }
+  },
+  "marta": {
+    "name": "Marta",
+    "title": "Ex campionessa provinciale",
+    "color": "#b56a8f",
+    "deck": {
+      "kind": "ref",
+      "ref": "earth_aggro",
+      "missing": 0.3
+    },
+    "ai": {
+      "level": 3
+    },
+    "reward": 190,
+    "dialogue": {
+      "intro": "Ho vinto il provinciale nel 2003. Le regole cambiano, la testa no.",
+      "win": "Hai la testa giusta. Peccato per me.",
+      "lose": "Ancora troppo frettoloso. Pensa prima di attaccare."
+    }
+  },
+  "ivan": {
+    "name": "Ivan",
+    "title": "Il collezionista silenzioso",
+    "color": "#8f8f6a",
+    "deck": {
+      "kind": "ref",
+      "ref": "monarch",
+      "missing": 0.25
+    },
+    "ai": {
+      "level": 3
+    },
+    "reward": 190,
+    "dialogue": {
+      "intro": "...",
+      "win": "...buona partita.",
+      "lose": "..."
+    }
+  },
+  "leo": {
+    "name": "Leo",
+    "title": "Re dei cabinati",
+    "color": "#e0a03a",
+    "deck": {
+      "kind": "ref",
+      "ref": "chaos_recruiter",
+      "missing": 0.2
+    },
+    "ai": {
+      "level": 3
+    },
+    "reward": 230,
+    "dialogue": {
+      "intro": "Punteggio record su tre cabinati. Adesso tocca a te.",
+      "win": "GAME OVER per me. Inserisci un'altra moneta e riproviamo.",
+      "lose": "Hai finito i gettoni, amico."
+    }
+  },
+  "greta": {
+    "name": "Greta",
+    "title": "Studentessa di matematica",
+    "color": "#7ab56a",
+    "deck": {
+      "kind": "ref",
+      "ref": "reasoning_gate",
+      "missing": 0.1
+    },
+    "ai": {
+      "level": 4
+    },
+    "reward": 240,
+    "dialogue": {
+      "intro": "Ho calcolato le probabilita' del tuo primo turno. Non ti piaceranno.",
+      "win": "Una variabile che non avevo considerato: tu.",
+      "lose": "Come previsto. Il calcolo non sbaglia."
+    }
+  },
+  "sandro": {
+    "name": "Sandro",
+    "title": "Gestore della sala giochi",
+    "color": "#c0503a",
+    "deck": {
+      "kind": "ref",
+      "ref": "warrior",
+      "missing": 0.2
+    },
+    "ai": {
+      "level": 4
+    },
+    "reward": 240,
+    "dialogue": {
+      "intro": "Questo e' il mio locale. Chi vince al mio tavolo puo' andare al Centro.",
+      "win": "D'accordo, hai il permesso. Saluta Nico da parte mia.",
+      "lose": "Nel mio locale vinco io. Sempre."
+    }
+  },
+  "gemelli": {
+    "name": "I Gemelli Rossi",
+    "title": "Duellanti Leggendari · i ladri del vicolo",
+    "color": "#c03a3a",
+    "deck": {
+      "kind": "ref",
+      "ref": "chaos_recruiter",
+      "missing": 0
+    },
+    "ai": {
+      "level": 6
+    },
+    "reward": 500,
+    "dialogue": {
+      "intro": "Due contro uno? No, solo uno contro uno. Ma noi pensiamo insieme. Vinci due duelli e il Delinquent Duo e' tuo.",
+      "win": "Ci hai battuti... Tieni, te lo sei guadagnato. Usalo bene.",
+      "lose": "Torna quando avrai imparato a contare le carte.",
+      "next": "Il vicolo non perdona. Prossimo duello."
+    },
+    "prize": "Delinquent Duo",
+    "match": 3,
+    "legend": true,
+    "boss": false
+  },
+  "guardiano": {
+    "name": "Il Guardiano del Faro",
+    "title": "Duellante Leggendario · custode di Capo Nero",
+    "color": "#4a7ab5",
+    "deck": {
+      "kind": "ref",
+      "ref": "warrior",
+      "missing": 0
+    },
+    "ai": {
+      "level": 6
+    },
+    "reward": 550,
+    "dialogue": {
+      "intro": "Ogni notte accendo la luce e aspetto. Il Pot of Greed che custodisco va solo a chi sa vedere nel buio.",
+      "win": "La luce passa a te. Prendi il vaso: e' la carta piu' forte che abbia mai avuto.",
+      "lose": "Il mare e' calmo. Torna quando lo sarai anche tu.",
+      "next": "La notte e' lunga. Ancora una partita."
+    },
+    "prize": "Pot of Greed",
+    "match": 3,
+    "legend": true,
+    "boss": false
+  },
+  "regina": {
+    "name": "La Regina degli Specchi",
+    "title": "Duellante Leggendaria · imbattuta",
+    "color": "#b0a0d0",
+    "deck": {
+      "kind": "ref",
+      "ref": "chaos_turbo",
+      "missing": 0
+    },
+    "ai": {
+      "level": 6
+    },
+    "reward": 650,
+    "dialogue": {
+      "intro": "Guarda bene: ogni attacco che fai ti tornera' indietro, e ogni punto vita che perdi e' un riflesso. La mia Mirror Force e' in palio. Vincerla e' un altro discorso.",
+      "win": "Per la prima volta lo specchio si e' rotto. La Mirror Force e' tua.",
+      "lose": "Ti sei visto riflesso? Era la tua sconfitta.",
+      "next": "Lo specchio non si incrina con un solo colpo."
+    },
+    "prize": "Mirror Force",
+    "match": 3,
+    "legend": true,
+    "boss": false
+  },
+  "cavaliere": {
+    "name": "Il Cavaliere del Caos",
+    "title": "Duellante Leggendario · l'ultima prova",
+    "color": "#1a1a2a",
+    "deck": {
+      "kind": "ref",
+      "ref": "chaos_control",
+      "missing": 0
+    },
+    "ai": {
+      "level": 6
+    },
+    "reward": 800,
+    "dialogue": {
+      "intro": "Luce e oscurita'. Chi le unisce controlla il format. Battimi due volte e l'Inviato dell'Inizio combattera' per te.",
+      "win": "Il caos ha scelto un nuovo padrone. Prendi il Black Luster Soldier.",
+      "lose": "L'equilibrio non e' ancora tuo.",
+      "next": "Il caos non si placa con una vittoria."
+    },
+    "prize": "Black Luster Soldier - Envoy of the Beginning",
+    "match": 3,
+    "legend": true,
+    "boss": false
   }
 }

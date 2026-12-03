@@ -66,3 +66,10 @@ python3 proto/run_duel.py --phase goat --games 100 --quiet decks/goat/goat_contr
 ## Licenza
 
 AGPL-3.0, come ygopro-core e gli script delle carte di ProjectIgnis da cui il gioco dipende.
+
+## Segnalazioni e verifiche
+
+- Nel duello **⚑ Segnala mossa** scarica un file `segnalazione-….json` con la partita fino a quel punto.
+  Messo in `game/tests/reports/`, diventa un caso di prova: `npx tsx tools/replay-report.ts --all` (cartella `game`)
+  controlla che l'AI non rifaccia la mossa segnalata.
+- `docs/verifica-regole-goat.md`: le carte da provare in partita per controllare che si comportino come nel 2005.

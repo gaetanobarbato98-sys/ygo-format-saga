@@ -59,6 +59,13 @@ export class DuelScreen {
   /** true quando l'avversario ha fatto qualcosa a cui potresti voler rispondere */
   private responseWindow = false;
   private chainDepth = 0;
+  /** catena in corso, per mostrarla a schermo */
+  private chain: { code: number; controller: number }[] = [];
+  /** LP mostrati (si animano verso quelli veri) */
+  private shownLp: [number, number] = [8000, 8000];
+  /** carte da far "lampeggiare" al prossimo disegno: chiave zona -> classe */
+  private flashes = new Map<string, string>();
+  private phase = 0;
   /** carte coperte avversarie che un effetto ti ha mostrato */
   private revealed = new Set<string>();
   alwaysAskChain = false;
@@ -147,6 +154,30 @@ export class DuelScreen {
     }
   }
 
+  /** posizione nello storico dell'ultima risposta dell'AI (per le segnalazioni) */
+  private lastBotIndex = -1;
+  private lastBotLog = "";
+
+  /**
+   * "Segnala mossa": scarica un file con tutto quello che serve per rigiocare il duello fino a qui
+   * (mazzi nell'ordine, seme, storico delle risposte) e l'indice dell'ultima mossa dell'AI.
+   */
+  private saveReport() {
+    const note = prompt("Cosa ha sbagliato l'avversario? (facoltativo)") ?? "";
+    const rep = {
+      format: "ygo-format-saga/report@1", phase: this.data.phase.id, opponent: this.opts.opponentName, aiLevel: this.opts.aiLevel ?? null,
+      seed: this.duel.seed.toString(), decks: this.duel.orderedDecks, history: this.duel.history,
+      lastAiIndex: this.lastBotIndex, lastAiMove: this.lastBotLog, turn: this.duel.turn, note, when: new Date().toISOString(),
+      log: [...this.root.querySelectorAll(".log div, .log p")].slice(-30).map((e) => (e as HTMLElement).innerText),
+    };
+    const blob = new Blob([JSON.stringify(rep, (_, v) => (typeof v === "bigint" ? `${v}n` : v), 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `segnalazione-${this.opts.opponentName.toLowerCase().replace(/\W+/g, "-")}-turno${this.duel.turn}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
   /** Mossa dell'avversario: le scelte veloci qui, la ricerca lunga nel Web Worker. */
   private botMove(msg: SelectMessage) {
     if (this.finished) return; // duello chiuso (abbandono) mentre l'AI aspettava il suo turno
@@ -168,6 +199,9 @@ export class DuelScreen {
 
   private answer(resp: OcgResponse) {
     if (this.finished) return;
+    // per le segnalazioni conta l'ultima mossa "vera" dell'AI (non i "passo" automatici nelle catene)
+    const trivial = resp.type === OcgResponseType.SELECT_CHAIN && resp.index === null;
+    if (this.pending && this.pending.player === 1 && !trivial) { this.lastBotIndex = this.duel.history.length; this.lastBotLog = JSON.stringify(resp); }
     this.closeModal();
     this.duel.respond(resp);
     this.loop();
@@ -181,9 +215,20 @@ export class DuelScreen {
     const n = (c: number) => `<span class="cn" data-code="${c}">${escapeHtml(this.duel.name(c))}</span>`;
     if (e.type === OcgMessageType.CONFIRM_CARDS) this.showConfirmed(e.player, e.cards);
     switch (e.type) {
-      case OcgMessageType.CHAINING: this.chainDepth++; break;
-      case OcgMessageType.CHAIN_END: this.chainDepth = 0; break;
+      case OcgMessageType.CHAINING: this.chainDepth++; this.chain.push({ code: e.code, controller: e.controller }); break;
+      case OcgMessageType.CHAIN_END: this.chainDepth = 0; this.chain = []; break;
+      case OcgMessageType.NEW_PHASE: this.phase = e.phase; break;
+      case OcgMessageType.NEW_TURN: this.phase = 0x1; break;
+      // effetti visivi: evocazioni, attivazioni, attacchi, distruzioni
+      case OcgMessageType.SUMMONING: case OcgMessageType.SPSUMMONING: case OcgMessageType.FLIPSUMMONING:
+        this.flashes.set(key(e.controller, e.location, e.sequence), "fx-summon"); break;
+      case OcgMessageType.ATTACK:
+        this.flashes.set(key(e.card.controller, e.card.location, e.card.sequence), "fx-attacker");
+        if (e.target) this.flashes.set(key(e.target.controller, e.target.location, e.target.sequence), "fx-target");
+        break;
     }
+    if (e.type === OcgMessageType.CHAINING && (e.location === OcgLocation.MZONE || e.location === OcgLocation.SZONE))
+      this.flashes.set(key(e.controller, e.location, e.sequence), "fx-activate");
     if (("controller" in e && e.controller !== HUMAN && [OcgMessageType.SUMMONING, OcgMessageType.SPSUMMONING, OcgMessageType.FLIPSUMMONING, OcgMessageType.CHAINING].includes(e.type))
       || (e.type === OcgMessageType.ATTACK && e.card.controller !== HUMAN)
       || (e.type === OcgMessageType.NEW_PHASE && this.duel.turnPlayer !== HUMAN && (e.phase === 0x08 || e.phase === 0x200)))
@@ -255,7 +300,14 @@ export class DuelScreen {
       );
       const lp = document.createElement("div");
       lp.className = "lp";
-      lp.innerHTML = `<span>${p === HUMAN ? "TU" : escapeHtml(this.opts.opponentName.toUpperCase())}</span><b>${this.duel.lp[p]}</b>`;
+      lp.innerHTML = `<span>${p === HUMAN ? "TU" : escapeHtml(this.opts.opponentName.toUpperCase())}</span><b>${this.shownLp[p]}</b>`;
+      this.animateLp(lp, p);
+      if (p !== HUMAN && this.pending && this.pending.player !== HUMAN && !isQuick(this.pending)) {
+        const t = document.createElement("div");
+        t.className = "thinking";
+        t.innerHTML = `<i></i><i></i><i></i> sta pensando`;
+        lp.append(t);
+      }
       if (p !== HUMAN && this.opts.opponentColor) lp.style.borderTop = `3px solid ${this.opts.opponentColor}`;
       const board = document.createElement("div");
       board.className = "board";
@@ -267,6 +319,40 @@ export class DuelScreen {
       f.append(side);
     }
     this.renderBar(msg);
+    this.flashes.clear();
+    this.renderChain();
+  }
+
+  /** LP: il numero scende/sale a scatti e compare il danno fluttuante */
+  private animateLp(box: HTMLElement, p: 0 | 1) {
+    const target = this.duel.lp[p], from = this.shownLp[p];
+    if (target === from) return;
+    const b = box.querySelector("b")!;
+    const diff = target - from;
+    const pop = document.createElement("div");
+    pop.className = `lp-pop ${diff < 0 ? "minus" : "plus"}`;
+    pop.textContent = `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`;
+    box.append(pop);
+    box.classList.add(diff < 0 ? "hit" : "heal");
+    const t0 = performance.now(), dur = 650;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / dur);
+      b.textContent = String(Math.round(from + diff * (1 - Math.pow(1 - k, 3))));
+      if (k < 1 && b.isConnected) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    this.shownLp[p] = target;
+  }
+
+  /** catena in corso: anelli numerati al centro del tavolo */
+  private renderChain() {
+    this.root.querySelector(".chain-view")?.remove();
+    if (!this.chain.length) return;
+    const v = document.createElement("div");
+    v.className = "chain-view";
+    v.innerHTML = `<h4>Catena</h4>` + this.chain.map((c, i) =>
+      `<div class="link ${c.controller === HUMAN ? "me" : "opp"}"><span class="n">${i + 1}</span><span class="cn" data-code="${c.code}">${escapeHtml(this.duel.name(c.code))}</span></div>`).join("");
+    this.fieldEl.append(v);
   }
 
   private row(cls: string, els: HTMLElement[]) {
@@ -289,6 +375,8 @@ export class DuelScreen {
 
   private cardWithActions(c: CardInfo | null, p: number, loc: OcgLocation, seq: number, hidden: boolean, stats = false) {
     const el = cardEl(c, this.data, hidden, stats);
+    const fx = this.flashes.get(key(p, loc, seq));
+    if (fx) el.classList.add(fx);
     if (!c) return el;
     if (!hidden) el.onmouseenter = () => this.showDetail(c.code, c);
     const actions = this.actionsByCard.get(key(p, loc, seq));
@@ -382,6 +470,13 @@ export class DuelScreen {
     info.className = "turninfo";
     info.textContent = `Turno ${this.duel.turn} · ${this.duel.turnPlayer === HUMAN ? "tocca a te" : "tocca all'avversario"}`;
     this.barEl.append(info);
+    const phases = document.createElement("div");
+    phases.className = `phases ${this.duel.turnPlayer === HUMAN ? "me" : "opp"}`;
+    const P: [number, string, string][] = [[0x1, "DP", "Draw Phase"], [0x2, "SP", "Standby Phase"], [0x4, "M1", "Main Phase 1"],
+      [0x8, "BP", "Battle Phase"], [0x100, "M2", "Main Phase 2"], [0x200, "EP", "End Phase"]];
+    const cur = this.phase >= 0x8 && this.phase < 0x100 ? 0x8 : this.phase;
+    phases.innerHTML = P.map(([v, l, t]) => `<span class="${v === cur ? "on" : ""}" title="${t}">${l}</span>`).join("");
+    this.barEl.append(phases);
     const btn = (label: string, resp: OcgResponse) => {
       const b = document.createElement("button");
       b.textContent = label;
@@ -395,6 +490,12 @@ export class DuelScreen {
       if (msg.to_m2) btn("Main Phase 2", { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_M2, index: null });
       if (msg.to_ep) btn("Fine turno", { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_EP, index: null });
     }
+    const report = document.createElement("button");
+    report.className = "ghost";
+    report.textContent = "⚑ Segnala mossa";
+    report.title = "Salva questa situazione in un file da mandare: l'ultima mossa dell'avversario diventa un caso di prova";
+    report.onclick = () => this.saveReport();
+    this.barEl.append(report);
     const quit = document.createElement("button");
     quit.className = "ghost";
     quit.textContent = "Abbandona";

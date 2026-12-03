@@ -53,7 +53,7 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
 
 .table { display: flex; flex-direction: column; min-width: 0;
   background: radial-gradient(ellipse at center, #3a3029 0%, var(--wood) 60%, #1f1a16 100%); }
-.field { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 18px; gap: 6px; }
+.field { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 18px; gap: 6px; }
 .field section { display: flex; flex-direction: column; gap: 8px; }
 .mid { display: grid; grid-template-columns: 110px auto 1fr; align-items: center; gap: 18px; }
 .board { display: flex; flex-direction: column; gap: 8px; }
@@ -93,7 +93,13 @@ button.ghost { background: transparent; color: var(--quiet); border: 1px solid #
 .card.spell { background: #4fae95; }
 .card.trap { background: #c06a9a; }
 .card.token { background: #b7b0a6; }
-.card.facedown-own { opacity: .72; outline: 2px dashed rgba(29,26,23,.6); outline-offset: -4px; }
+.card.facedown-own > img:first-child { filter: brightness(.62) saturate(.7); }
+.card.facedown-own { outline: 2px solid rgba(201,162,74,.8); outline-offset: -2px; }
+.card .fd-mark { position: absolute; left: 3px; top: 3px; width: 34%; aspect-ratio: 177 / 254; border-radius: 3px; overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.5); }
+.card .fd-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .back-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.card.back:has(.back-img) { background: #1a120c; border: 0; padding: 0; }
 .card.back { background: linear-gradient(135deg, #1d2b4f, #0f1a33); border: 2px solid #c9a24a; }
 .card.back .emblem { margin: auto; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #c9a24a;
   box-shadow: inset 0 0 0 6px rgba(201,162,74,.25); }
@@ -315,3 +321,51 @@ button.sm { padding: 5px 10px; font-size: 13px; }
   .packs { flex-wrap: wrap; justify-content: center; }
   .pack { width: min(210px, 44vw); }
 }
+
+/* ---- Duellanti Leggendari ---- */
+.node.legend .dot { background: radial-gradient(circle at 35% 30%, #fff3c4, #d9a520 55%, #7a5208); color: #2a1c05;
+  box-shadow: 0 0 0 3px rgba(255,214,120,.35), 0 0 22px rgba(255,200,80,.65); animation: legendPulse 2.4s ease-in-out infinite; }
+.node.legend.locked .dot { animation: none; filter: grayscale(.8) brightness(.6); box-shadow: none; }
+.node.legend .lbl { color: #ffe2a0; font-style: italic; }
+@keyframes legendPulse { 50% { box-shadow: 0 0 0 6px rgba(255,214,120,.15), 0 0 34px rgba(255,200,80,.9); } }
+.tag.legend { background: linear-gradient(90deg, #d9a520, #ffe08a); color: #2a1c05; }
+.bubble.legend { border-color: #d9a520; box-shadow: 0 0 0 1px #d9a520, 0 10px 40px rgba(217,165,32,.25); }
+.reward.prize { color: #ffe08a; font-size: 1.05em; }
+
+/* ---- duello: punti vita animati, fasi, catena, effetti ---- */
+.lp { position: relative; transition: box-shadow .3s; }
+.lp.hit { animation: lpHit .6s; }
+.lp.heal { animation: lpHeal .6s; }
+@keyframes lpHit { 0%, 100% { transform: none; } 20% { transform: translateX(-4px); box-shadow: 0 0 0 2px #e05a4a, 0 0 22px rgba(224,90,74,.8); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } }
+@keyframes lpHeal { 30% { box-shadow: 0 0 0 2px #6ac47a, 0 0 22px rgba(106,196,122,.8); } }
+.lp-pop { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font-weight: 800; font-size: 22px; pointer-events: none;
+  animation: lpPop 1.3s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+.lp-pop.minus { color: #ff6a55; }
+.lp-pop.plus { color: #7fe08e; }
+@keyframes lpPop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -42px) scale(1); } }
+.thinking { margin-top: 6px; font-size: 11px; color: var(--gold); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.thinking i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); animation: think 1s infinite; }
+.thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+@keyframes think { 50% { opacity: .2; transform: translateY(-3px); } }
+.phases { display: flex; gap: 2px; margin-right: 12px; }
+.phases span { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 5px; background: rgba(255,255,255,.06); color: var(--quiet); letter-spacing: .5px; }
+.phases.me span.on { background: var(--me, #6aa7e0); color: #0d1620; }
+.phases.opp span.on { background: var(--opp, #e06a5a); color: #200d0d; }
+.chain-view { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; min-width: 170px; max-width: 240px;
+  background: rgba(20,16,12,.92); border: 1px solid var(--gold); border-radius: 10px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  animation: chainIn .25s ease-out; }
+.chain-view h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase; }
+.chain-view .link { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 0; }
+.chain-view .link .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 11px; flex: none; }
+.chain-view .link.me .n { background: var(--me, #6aa7e0); color: #0d1620; }
+.chain-view .link.opp .n { background: var(--opp, #e06a5a); color: #200d0d; }
+@keyframes chainIn { from { opacity: 0; transform: translate(12px, -50%); } }
+.card.fx-summon { animation: fxSummon .7s ease-out; }
+.card.fx-activate { animation: fxActivate .8s ease-out; }
+.card.fx-attacker { animation: fxAttacker .7s ease-out; z-index: 3; }
+.card.fx-target { animation: fxTarget .7s ease-out; }
+@keyframes fxSummon { 0% { transform: scale(1.35); filter: brightness(2); box-shadow: 0 0 30px 8px rgba(255,230,150,.9); } 100% { } }
+@keyframes fxActivate { 0%, 60% { box-shadow: 0 0 0 3px var(--gold), 0 0 28px 6px rgba(217,180,90,.9); filter: brightness(1.4); } }
+@keyframes fxAttacker { 40% { transform: translateY(-14px) scale(1.08); box-shadow: 0 0 24px 4px rgba(255,120,90,.9); } }
+@keyframes fxTarget { 50% { box-shadow: 0 0 0 3px #ff5a45, 0 0 26px 6px rgba(255,90,69,.85); filter: brightness(1.25); } }
+.card.defense.fx-summon, .card.defense.fx-attacker { animation-name: none; box-shadow: 0 0 22px 4px rgba(255,230,150,.8); }

@@ -4,7 +4,7 @@ import type { Deck, PhaseData } from "../engine/types";
 import { autoBuild, rarityIndex } from "./deckbuilder";
 import type { PhaseProgress } from "./save";
 
-export type Unlock = null | { beatenFrom: string; count: number } | { beaten: string };
+export type Unlock = null | { beatenFrom: string; count: number } | { beaten: string } | { all: Unlock[] };
 
 export interface Location {
   id: string;
@@ -16,6 +16,8 @@ export interface Location {
   tournament?: boolean;
   /** luogo fuori dal percorso (es. il negozio): niente linea sulla mappa */
   offPath?: boolean;
+  /** luogo di un Duellante Leggendario */
+  legend?: boolean;
   unlock: Unlock;
   opponents: string[];
 }
@@ -40,11 +42,17 @@ export interface Character {
   /** level: 1-5 (vedi ai/levels.ts); noise opzionale per forzare gli errori */
   ai?: { level?: number; noise?: number };
   reward?: number;
-  dialogue?: { intro: string; win: string; lose: string };
+  dialogue?: { intro: string; win: string; lose: string; next?: string };
+  /** sfida al meglio di N duelli (Duellanti Leggendari: 3) */
+  match?: number;
+  /** carta esclusiva vinta battendolo la prima volta (non esce nelle bustine ne' dal mercante) */
+  prize?: string;
+  legend?: boolean;
 }
 
 export function isUnlocked(u: Unlock, progress: PhaseProgress, campaign: Campaign): boolean {
   if (!u) return true;
+  if ("all" in u) return u.all.every((x) => isUnlocked(x, progress, campaign));
   if ("beaten" in u) return progress.beaten.includes(u.beaten);
   const loc = campaign.locations.find((l) => l.id === u.beatenFrom);
   return !!loc && loc.opponents.filter((o) => progress.beaten.includes(o)).length >= u.count;

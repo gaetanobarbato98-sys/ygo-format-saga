@@ -103,6 +103,7 @@ export class GameApp {
     if (!a) return;
     delete pr.activeDuel;
     pr.losses++;
+    if (pr.match?.opp === a.opp) delete pr.match; // sfida leggendaria persa
     const loc = this.c.campaign.locations.find((l) => l.id === a.loc);
     if (loc?.tournament) pr.tourney = [];
     this.save.persist();
@@ -208,10 +209,10 @@ export class GameApp {
       const unlocked = isUnlocked(loc.unlock, pr, camp);
       const done = loc.opponents.length > 0 && loc.opponents.every((o) => pr.beaten.includes(o));
       const node = document.createElement("button");
-      node.className = `node ${unlocked ? "open" : "locked"} ${done ? "done" : ""} ${loc.tournament ? "boss" : ""} ${loc.shop ? "shop" : ""}`;
-      node.style.left = `${loc.x}%`;
+      node.className = `node ${unlocked ? "open" : "locked"} ${done ? "done" : ""} ${loc.tournament ? "boss" : ""} ${loc.shop ? "shop" : ""} ${loc.legend ? "legend" : ""}`;
+      node.style.left = `clamp(64px, ${loc.x}%, calc(100% - 64px))`; // le etichette non escono dai bordi
       node.style.top = `${loc.y}%`;
-      node.innerHTML = `<span class="dot">${unlocked ? (done ? "✓" : loc.shop ? "🛒" : loc.tournament ? "🏆" : "⚔") : "🔒"}</span><span class="lbl">${escapeHtml(loc.name)}</span>`;
+      node.innerHTML = `<span class="dot">${unlocked ? (done ? "✓" : loc.shop ? "🛒" : loc.tournament ? "🏆" : loc.legend ? "★" : "⚔") : "🔒"}</span><span class="lbl">${escapeHtml(loc.name)}</span>`;
       node.onclick = () => unlocked ? this.locationPanel(loc) : this.toast("Luogo ancora chiuso: batti più avversari.");
       mapEl.append(node);
     }
@@ -237,7 +238,7 @@ export class GameApp {
       row.className = `opp ${beaten ? "beaten" : ""} ${available ? "" : "waiting"}`;
       row.append(this.portrait(id));
       const info = document.createElement("div");
-      info.innerHTML = `<b>${escapeHtml(ch.name)}</b>${ch.boss ? ` <span class="tag">BOSS</span>` : ""}<br><span class="sub">${escapeHtml(ch.title)}${beaten ? " · battuto ✓" : ""}</span>`;
+      info.innerHTML = `<b>${escapeHtml(ch.name)}</b>${ch.boss ? ` <span class="tag">BOSS</span>` : ""}${ch.legend ? ` <span class="tag legend">LEGGENDA</span>` : ""}<br><span class="sub">${escapeHtml(ch.title)}${beaten ? " · battuto ✓" : ""}${ch.prize && !beaten ? ` · in palio ${escapeHtml(ch.prize)}` : ""}${pr.match?.opp === id ? ` · sfida ${pr.match.w}-${pr.match.l}` : ""}</span>`;
       row.append(info);
       const btn = document.createElement("button");
       btn.textContent = beaten ? "Rivincita" : "Sfida";
@@ -321,10 +322,16 @@ export class GameApp {
     const pr = this.progress;
     const ch = this.c.characters[id];
     if (!pr.deck || validateDeck(pr.deck, this.c.data).length) { this.toast("Prima prepara un mazzo legale."); return this.deckEditor(); }
-    const s = this.screen(`<div class="dialogue"><div class="who"></div><div class="bubble"><b>${escapeHtml(ch.name)}</b> <span class="sub">${escapeHtml(ch.title)}</span>
-      <p>${escapeHtml(ch.dialogue?.intro ?? "Duelliamo!")}</p><button data-act="go">Duella!</button> <button data-act="back" class="ghost">Non ora</button></div></div>`, "center");
+    const m = ch.match && pr.match?.opp === id ? pr.match : null;
+    const line = m && (m.w || m.l) ? (ch.dialogue?.next ?? "Non e' ancora finita.") : (ch.dialogue?.intro ?? "Duelliamo!");
+    const matchInfo = ch.match ? `<p class="sub">Sfida al meglio di ${ch.match} duelli${m ? ` · ora ${m.w}-${m.l}` : ""}${ch.prize && !pr.beaten.includes(id) ? ` · in palio: <b>${escapeHtml(ch.prize)}</b> (solo qui)` : ""}</p>` : "";
+    const s = this.screen(`<div class="dialogue"><div class="who"></div><div class="bubble ${ch.legend ? "legend" : ""}"><b>${escapeHtml(ch.name)}</b> <span class="sub">${escapeHtml(ch.title)}</span>
+      <p>${escapeHtml(line)}</p>${matchInfo}<button data-act="go">Duella!</button> <button data-act="back" class="ghost">${m && (m.w || m.l) ? "Ritirati (conta come sconfitta)" : "Non ora"}</button></div></div>`, "center");
     s.querySelector(".who")!.append(this.portrait(id, true));
-    this.on('[data-act="back"]', () => this.map());
+    this.on('[data-act="back"]', () => {
+      if (m && (m.w || m.l)) { delete pr.match; pr.losses++; this.save.persist(); this.toast("Ti sei ritirato dalla sfida."); }
+      this.map();
+    });
     let started = false;
     this.on('[data-act="go"]', () => {
       if (started) return; // doppio clic su "Duella!"
@@ -356,6 +363,27 @@ export class GameApp {
     const pr = this.progress;
     delete pr.activeDuel;
     const ch = this.c.characters[id];
+    // sfida al meglio di N: finche' non e' decisa si torna a duellare (niente premi a meta')
+    if (ch.match && ch.match > 1) {
+      const need = Math.ceil(ch.match / 2);
+      const m = pr.match?.opp === id ? pr.match : { opp: id, w: 0, l: 0 };
+      if (winner === 0) m.w++; else m.l++;
+      if (m.w < need && m.l < need) {
+        pr.match = m;
+        if (winner === 0) pr.wins++; else pr.losses++;
+        this.save.persist();
+        const s = this.screen(`<div class="dialogue"><div class="who"></div><div class="bubble legend"><b>${escapeHtml(ch.name)}</b>
+          <p>${escapeHtml(winner === 0 ? (m.w === m.l ? "Siamo pari. Il prossimo decide tutto." : "Non male. Ma la sfida e' al meglio di " + ch.match + ".") : (m.w === m.l ? "Siamo pari. Il prossimo decide tutto." : "Questo e' mio. Ne vuoi ancora?"))}</p>
+          <p class="reward">Sfida: ${m.w} - ${m.l}</p>
+          <button data-act="ok">Prossimo duello</button></div></div>`, "center");
+        s.querySelector(".who")!.append(this.portrait(id, true));
+        this.on('[data-act="ok"]', () => this.challenge(id, loc));
+        return;
+      }
+      delete pr.match;
+      winner = m.w >= need ? 0 : 1;
+      noConsolation = true;
+    }
     const won = winner === 0;
     const first = won && !pr.beaten.includes(id);
     // la rivincita contro un avversario gia' battuto paga meta'
@@ -364,6 +392,12 @@ export class GameApp {
     const gain = won ? winReward(base, lpLeft) : noConsolation ? 0 : LOSS_CONSOLATION;
     this.save.data.money += gain;
     if (won) { pr.wins++; if (first) pr.beaten.push(id); } else pr.losses++;
+    // carta esclusiva del Duellante Leggendario
+    let prizeName = "";
+    if (first && ch.prize) {
+      const code = Object.keys(this.c.data.pool).map(Number).find((c) => cleanName(this.c.data.cards[c]?.name ?? "") === ch.prize);
+      if (code) { pr.collection[code] = (pr.collection[code] ?? 0) + 1; prizeName = ch.prize; }
+    }
     // torneo: si avanza solo vincendo di fila, una sconfitta fa ricominciare dal primo turno
     let tourneyReset = false;
     if (loc.tournament) {
@@ -377,6 +411,7 @@ export class GameApp {
     const s = this.screen(`<div class="dialogue"><div class="who"></div><div class="bubble"><b>${escapeHtml(ch.name)}</b>
       <p>${escapeHtml((won ? ch.dialogue?.win : ch.dialogue?.lose) ?? "")}</p>
       <p class="reward">${won ? "Vittoria" : "Sconfitta"} · +${gain} 🪙</p>
+      ${prizeName ? `<p class="reward prize">Hai ottenuto <b>${escapeHtml(prizeName)}</b>! Questa carta non esce nelle bustine.</p>` : ""}
       ${tourneyReset ? `<p class="sub">Sei fuori dal torneo: per riprovare dovrai ripartire dal primo turno.</p>` : ""}
       <button data-act="ok">${bossBeaten ? "Fine capitolo" : "Torna alla mappa"}</button></div></div>`, "center");
     s.querySelector(".who")!.append(this.portrait(id, true));

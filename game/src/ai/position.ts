@@ -15,7 +15,7 @@ const T_MONSTER = 0x1, T_SPELL = 0x2, T_TRAP = 0x4, T_EQUIP = 0x40000, T_TOKEN =
 const T_EXTRA = 0x40 | 0x2000 | 0x800000 | 0x4000000; // fusione, synchro, xyz, link
 
 interface Side {
-  hand: number[];               // codici (solo per noi; per l'avversario solo il numero)
+  hand: number[];               // codici (per noi tutti; per l'avversario solo quelli che ci ha mostrato)
   handCount: number;
   mzone: (CardView | null)[];
   szone: (CardView | null)[];
@@ -36,7 +36,7 @@ export interface PublicPosition {
 const codes = (v: (CardView | null)[]) => v.filter((c): c is CardView => !!c && !!c.code).map((c) => c.code);
 
 /** Legge la posizione dal punto di vista di `me`. `oppDrew` = carte che l'avversario ha gia' pescato in questo turno. */
-export function readPosition(d: DuelSession, me: 0 | 1, oppDrew = 0): PublicPosition {
+export function readPosition(d: DuelSession, me: 0 | 1, oppDrew = 0, knownOppHand: number[] = []): PublicPosition {
   const opp = (1 - me) as 0 | 1;
   const side = (p: 0 | 1): Side => {
     const hidden = p !== me;
@@ -56,6 +56,7 @@ export function readPosition(d: DuelSession, me: 0 | 1, oppDrew = 0): PublicPosi
   };
   const pos: PublicPosition = { me: side(me), opp: side(opp), lp: [d.lp[me], d.lp[opp]] };
   if (oppDrew > 0) { pos.opp.handCount -= oppDrew; pos.opp.deckCount += oppDrew; }
+  pos.opp.hand = knownOppHand.slice(0, Math.max(0, pos.opp.handCount));
   return pos;
 }
 
@@ -97,7 +98,8 @@ function skipFaceUp(code: number, data: PhaseData) {
  * Costruisce un duello dalla posizione: squadra 0 = noi, squadra 1 = l'avversario con carte nascoste inventate.
  * Il duello parte col NOSTRO turno (che verra' passato subito) cosi' il turno 2 e' un turno normale dell'avversario.
  */
-export function buildSample(d: DuelSession, pos: PublicPosition, oppDeck: Deck | null, rand: () => number, seed: bigint): DuelSession {
+export function buildSample(d: DuelSession, pos: PublicPosition, oppDeck: Deck | null, rand: () => number, seed: bigint,
+                            ownTurn = false): DuelSession {
   const data = d.data;
   const placed: PlacedCard[] = [];
   const isMon = (c: number) => !!((data.cards[c]?.type ?? 0) & T_MONSTER);
@@ -106,7 +108,7 @@ export function buildSample(d: DuelSession, pos: PublicPosition, oppDeck: Deck |
   // carte nascoste dell'avversario: lista del mazzo meno quelle gia' viste
   const list = oppDeck ? oppDeck.main.slice() : [];
   const left = countMap(list);
-  for (const c of seenCodes(pos.opp, data)) { const n = left.get(c); if (n) left.set(c, n - 1); }
+  for (const c of [...seenCodes(pos.opp, data), ...pos.opp.hand.map((x) => baseCode(x, data))]) { const n = left.get(c); if (n) left.set(c, n - 1); }
   let pool: number[] = [];
   for (const [c, n] of left) for (let i = 0; i < n; i++) pool.push(c);
   shuffle(pool, rand);
@@ -138,7 +140,8 @@ export function buildSample(d: DuelSession, pos: PublicPosition, oppDeck: Deck |
       const code = r.code || (hidden ? take(() => true) : 0);
       if (code) placed.push({ team, code, location: OcgLocation.REMOVED, sequence: 0, position: r.code ? OcgPosition.FACEUP : OcgPosition.FACEDOWN });
     }
-    const hand = hidden ? Array.from({ length: s.handCount }, () => take((c) => !isExtra(c))).filter(Boolean) : s.hand;
+    // mano avversaria: le carte che ci ha mostrato + le altre inventate
+    const hand = hidden ? [...s.hand, ...Array.from({ length: Math.max(0, s.handCount - s.hand.length) }, () => take((c) => !isExtra(c)))].filter(Boolean) : s.hand;
     for (const c of hand) placed.push({ team, code: c, location: OcgLocation.HAND, sequence: 0, position: OcgPosition.FACEDOWN });
   };
   placeSide(0, pos.me, false);
@@ -148,7 +151,7 @@ export function buildSample(d: DuelSession, pos: PublicPosition, oppDeck: Deck |
   const oppMain: number[] = [];
   for (let i = 0; i < pos.opp.deckCount; i++) { const c = take((x) => !isExtra(x)); if (c) oppMain.push(c); }
   const oppExtra = oppDeck ? oppDeck.extra.slice(0, pos.opp.extraCount) : [];
-  const setup: PositionSetup = { placed, lp: [pos.lp[0], pos.lp[1]] };
+  const setup: PositionSetup = { placed, lp: [pos.lp[0], pos.lp[1]], attackFirstTurn: ownTurn };
   return new (d.constructor as typeof DuelSession)(d.core, data,
     [{ name: "me", main: myDeck, extra: pos.me.extra }, { name: "opp", main: oppMain, extra: oppExtra }], seed, null, setup);
 }

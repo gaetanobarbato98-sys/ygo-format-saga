@@ -59,7 +59,8 @@ for (let g = 0; g < games; g++) {
   const duel = new DuelSession(core, data, [decks[0], decks[1]], seed, rand);
   const bots: Agent[] = aiKinds.map((kind, p) => {
     const r = mulberry32(Number(seed % 1000003n) + 1 + p * 7919);
-    return kind === "deep" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, true, { metaDecks, samples, candidates: cands })
+    return kind === "deepold" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, true, { metaDecks, samples, candidates: cands, chainSearch: false })
+      : kind === "deep" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, true, { metaDecks, samples, candidates: cands })
       : kind === "smart" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards)
       : kind === "heur" ? new SmartBot(p as 0 | 1, duel, r, noise, () => allCards, false) : new RandomBot(r, () => allCards);
   });
@@ -91,7 +92,7 @@ for (let g = 0; g < games; g++) {
   wins.set(w, (wins.get(w) ?? 0) + 1);
   if (games <= 20 || showLog)
     console.log(`[seed ${seed}] vince ${w} (${REASONS[duel.winReason] ?? duel.winReason}) in ${duel.turn} turni, LP ${duel.lp.join("/")}`);
-  for (const b of bots) { const a = (b as any).audit; if (a) for (const k of ["searches", "overrides", "samplesOk", "samplesFail", "vetoed", "searchMs"]) auditTot[k] = Math.round((auditTot[k] ?? 0) + (a[k] ?? 0)); if (a) auditTot.maxSearchMs = Math.round(Math.max(auditTot.maxSearchMs ?? 0, a.maxSearchMs ?? 0)); }
+  for (const b of bots) { const a = (b as any).audit; if (a) for (const k of ["searches", "overrides", "samplesOk", "samplesFail", "vetoed", "searchMs", "t1attacks", "t1bp", "chainSearches", "chainOverrides"]) auditTot[k] = Math.round((auditTot[k] ?? 0) + (a[k] ?? 0)); if (a) auditTot.maxSearchMs = Math.round(Math.max(auditTot.maxSearchMs ?? 0, a.maxSearchMs ?? 0)); }
   duel.destroy();
 }
 console.log("audit:", JSON.stringify(auditTot));

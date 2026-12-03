@@ -8,8 +8,9 @@
   --gold: #d9b45a;
   --me: #4aa3ff;
   --opp: #ff6b5e;
-  --card-w: 74px;
-  --card-h: 106px;
+  /* le carte si rimpiccioliscono sugli schermi piccoli invece di far uscire il tavolo dallo schermo */
+  --card-w: clamp(50px, calc((100vw - 300px) / 15), 74px);
+  --card-h: calc(var(--card-w) * 1.43);
   font-family: "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -283,3 +284,34 @@ button.sm { padding: 5px 10px; font-size: 13px; }
 .card .cnt { position: absolute; right: 2px; bottom: 2px; background: rgba(10,10,10,.85); color: #fff; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 4px; }
 .card .lim { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; }
 .card .lim1 { background: #d64541; } .card .lim2 { background: #e0a030; }
+
+/* ---- schermi piccoli (portatili 1024-1280, tablet, telefono in attesa della versione mobile) ---- */
+.hud { flex-wrap: wrap; row-gap: 6px; }
+.bubble { min-width: min(420px, 86vw); }
+@media (max-width: 1280px) {
+  .duel { grid-template-columns: clamp(210px, 20vw, 300px) 1fr; }
+  .mid { grid-template-columns: 90px auto 1fr; gap: 10px; }
+  .de { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 300px); }
+  .de > * { min-width: 0; }
+  .de-top { flex-wrap: wrap; }
+  .loc-panel { width: 320px; }
+}
+@media (max-width: 960px) {
+  :root { --card-w: clamp(40px, calc((100vw - 40px) / 11), 64px); }
+  .duel { grid-template-columns: 1fr; grid-template-rows: 1fr 28vh; height: 100vh; }
+  .duel .side { order: 2; border-right: 0; border-top: 1px solid #3c342c; overflow: auto; }
+  .de { grid-template-columns: 1fr; height: auto; }
+  .de-detail { max-height: 34vh; }
+  .de-cgrid { max-height: 60vh; }
+  .duel .table { overflow-x: auto; }
+  .editor-screen { overflow-y: auto; }
+  .map-screen { flex-direction: column; }
+  .loc-panel { width: auto; border-left: 0; border-top: 1px solid #3c342c; }
+  .dialogue { flex-direction: column; gap: 14px; }
+  .portrait.big { width: 110px; height: 110px; font-size: 40px; }
+  .hud { padding: 8px 10px; gap: 6px; }
+  .hud .chapter { width: 100%; font-size: 13px; }
+  .screen.with-hud { padding-top: 96px; }
+  .packs { flex-wrap: wrap; justify-content: center; }
+  .pack { width: min(210px, 44vw); }
+}

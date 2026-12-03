@@ -22,6 +22,7 @@ import {
 import type { CardView, DuelSession, SelectMessage } from "../engine/duel";
 import { RandomBot, type Agent } from "./randomBot";
 import { buildSample, guessDeck, readPosition } from "./position";
+import { CARD_VALUE, detectPlan, discardValue, type Plan } from "./plans";
 import type { Deck } from "../engine/types";
 
 export interface LookaheadOpts {
@@ -31,6 +32,10 @@ export interface LookaheadOpts {
   samples?: number;
   /** quante mosse candidate valutare a ogni scelta */
   candidates?: number;
+  /** risposte in catena controllate con la simulazione (default: si') */
+  chainSearch?: boolean;
+  /** Main Phase 1 simulata su posizioni ricostruite in cui l'avversario risponde (sperimentale, default: no) */
+  honest?: boolean;
 }
 
 type Role =
@@ -86,6 +91,8 @@ const KEY_SPELLS = new Set(["Pot of Greed", "Graceful Charity", "Snatch Steal", 
 const WIN_VALUE = 25;
 /** quanto deve essere migliore un'alternativa (in "carte") per sostituire la mossa delle regole */
 const OVERRIDE_MARGIN = 0.4;
+/** quanto deve essere migliore una risposta diversa da quella delle regole (in "carte") */
+const CHAIN_MARGIN = 0.3;
 const SAFE_DRAWS = new Set(["Pot of Greed", "Graceful Charity", "Upstart Goblin", "Delinquent Duo"]);
 
 /** effetti che girano un mostro coperto: il bersaglio va scelto a mano */
@@ -113,9 +120,17 @@ export class SmartBot implements Agent {
   private myEffect = 0;
   /** mostro avversario che sta attaccando (per Book of Moon & co.) */
   private oppAttacker = -1;
+  /** fase corrente (0x4 = Main Phase 1) */
+  private phase = 0;
+  /** Evocazione Normale (o posizionamento) gia' fatta in questo turno */
+  private normalUsed = false;
+  /** nelle simulazioni: questo giocatore ha gia' usato l'Evocazione Normale nel turno vero */
+  noNormal = false;
+  /** carte che sappiamo essere nella mano avversaria */
+  private knownOppHand: number[] = [];
   /** registro delle decisioni discutibili, per l'analisi automatica (tools/ai-audit.ts) */
   audit = { tributeLoss: [] as string[], defenseSets: 0, summons: 0, attackSets: 0, suicideAttacks: 0, attacks: 0, vetoed: 0,
-    faceDown: { opp: 0, ownFlip: 0, self: 0, ownOther: 0 }, tsukuFlipNoTarget: 0, searches: 0, overrides: 0, samplesOk: 0, samplesFail: 0, searchMs: 0, maxSearchMs: 0 };
+    faceDown: { opp: 0, ownFlip: 0, self: 0, ownOther: 0 }, tsukuFlipNoTarget: 0, searches: 0, overrides: 0, samplesOk: 0, samplesFail: 0, searchMs: 0, maxSearchMs: 0, t1attacks: 0, t1bp: 0, chainSearches: 0, chainOverrides: 0 };
   private triedThisTurn = new Set<string>();
 
   constructor(private me: 0 | 1, private duel: DuelSession, private rand: () => number, private noise = 0,
@@ -224,7 +239,7 @@ export class SmartBot implements Agent {
         c.respond(m.player === this.me ? self.choose(m, attempt) : passive.choose(m, attempt));
       }
       if (c.turn === startTurn) return Array(n).fill(this.evaluate(c));
-      const pos = readPosition(c, this.me, oppDrew);
+      const pos = readPosition(c, this.me, oppDrew, this.knownOppHand);
       const deck = guessDeck(pos, this.look.metaDecks ?? [], c.data);
       const base = this.evaluate(c);
       const out: number[] = [];
@@ -247,6 +262,81 @@ export class SmartBot implements Agent {
     } finally {
       c.destroy();
     }
+  }
+
+  /**
+   * Valori delle mosse candidate giocate su posizioni ricostruite a meta' del nostro turno: le carte nascoste
+   * dell'avversario sono inventate (dal mazzo che sembra giocare) e il suo bot risponde con quelle.
+   * Ritorna, per ogni candidata, i valori per campione (null se la mossa non si ritrova nella posizione).
+   */
+  private ownTurnValues(msg: Extract<SelectMessage, { type: OcgMessageType.SELECT_IDLECMD }>, cands: OcgResponse[], seed: number): (number[] | null)[] | null {
+    const pos = readPosition(this.duel, this.me, 0, this.knownOppHand);
+    const deck = guessDeck(pos, this.look.metaDecks ?? [], this.duel.data);
+    const n = this.look.samples ?? 4;
+    const out: (number[] | null)[] = cands.map(() => []);
+    let okSamples = 0;
+    for (let i = 0; i < n; i++) {
+      const r = mulberry(seed + i * 7919);
+      let base: DuelSession | null = null;
+      try {
+        base = buildSample(this.duel, pos, deck, r, BigInt(seed + i * 104729), true);
+        const pre = new SmartBot(0, base, r, 0, this.allCards, false); pre.noNormal = this.normalUsed;
+        const oppBot = new SmartBot(1, base, r, 0, this.allCards, false);
+        let idle: Extract<SelectMessage, { type: OcgMessageType.SELECT_IDLECMD }> | null = null, last: SelectMessage | null = null;
+        for (let steps = 0; steps < 200; steps++) {
+          const st = base.advance();
+          for (const e of st.events) { pre.observe(e); oppBot.observe(e); }
+          if (st.winner !== null) break;
+          const m: SelectMessage | null = st.pending ?? last;
+          if (!m) break;
+          last = m;
+          if (m.type === OcgMessageType.SELECT_IDLECMD && m.player === 0) { idle = m; break; }
+          base.respond((m.player === 0 ? pre : oppBot).choose(m, st.retry ? 1 : 0));
+        }
+        if (!idle) { this.audit.samplesFail++; continue; }
+        const mapped = cands.map((c) => mapIdle(msg, c, idle!));
+        okSamples++;
+        cands.forEach((_, j) => {
+          const vals = out[j];
+          if (!vals) return;
+          if (!mapped[j]) { out[j] = null; return; }
+          const { duel: c } = base!.clone();
+          try {
+            const v = this.playSampleFrom(c, mapped[j]!, mulberry(seed + i * 7919 + j * 31));
+            if (v === null) out[j] = null; else { vals.push(v); this.audit.samplesOk++; }
+          } catch { out[j] = null; } finally { c.destroy(); }
+        });
+      } catch (err) {
+        this.audit.samplesFail++;
+        if (typeof process !== "undefined" && process.env?.AI_DEBUG) console.error("OWN-SAMPLE-ERR", err);
+      } finally { base?.destroy(); }
+    }
+    if (!okSamples || !out[0]) return null;
+    return out;
+  }
+
+  /** Dal punto della scelta: si gioca la mossa, il resto del nostro turno e il turno avversario; si valuta al turno 3. */
+  private playSampleFrom(sd: DuelSession, first: OcgResponse, r: () => number): number | null {
+    const mine = new SmartBot(0, sd, r, 0, this.allCards, false); mine.noNormal = this.normalUsed;
+    const theirs = new SmartBot(1, sd, r, 0, this.allCards, false);
+    sd.respond(first);
+    let last: SelectMessage | null = null, attempt = 0;
+    for (let steps = 0; steps < 900; steps++) {
+      const st = sd.advance();
+      for (const e of st.events) {
+        mine.observe(e); theirs.observe(e);
+        if (e.type === OcgMessageType.NEW_TURN) { mine.onNewTurn(); theirs.onNewTurn(); mine.noNormal = false; }
+        if (e.type === OcgMessageType.ATTACK && sd.turn === 1) this.audit.t1attacks++;
+        if (e.type === OcgMessageType.NEW_PHASE && sd.turn === 1 && e.phase === 0x8) this.audit.t1bp++;
+      }
+      if (st.winner !== null || sd.turn >= 3) return mine.evaluate(sd);
+      if (st.retry) { attempt++; if (attempt > 15) return null; } else attempt = 0;
+      const m: SelectMessage | null = st.pending ?? last;
+      if (!m) break;
+      last = m;
+      sd.respond(m.player === 0 ? mine.choose(m, attempt) : theirs.choose(m, attempt));
+    }
+    return mine.evaluate(sd);
   }
 
   /** Nel duello ricostruito: noi passiamo il turno 1, l'avversario gioca il turno 2, si valuta all'inizio del turno 3. */
@@ -288,9 +378,29 @@ export class SmartBot implements Agent {
       case OcgMessageType.SUMMONING: case OcgMessageType.SPSUMMONING: case OcgMessageType.FLIPSUMMONING:
         if (e.controller === opp) { this.window.summon = true; this.oppSummoned = e.code; } else this.myEffect = e.code; break;
       case OcgMessageType.CHAINING: if (e.controller === opp) { this.window.chain = true; this.oppChained = e.code; } else this.myEffect = e.code; break;
-      case OcgMessageType.NEW_PHASE: if (this.duel.turnPlayer === opp && e.phase === 0x200) this.window.endPhase = true; break;
-      case OcgMessageType.NEW_TURN: this.window = { attack: false, summon: false, chain: false, endPhase: false }; break;
+      case OcgMessageType.NEW_PHASE: this.phase = e.phase; if (this.duel.turnPlayer === opp && e.phase === 0x200) this.window.endPhase = true; break;
+      case OcgMessageType.NEW_TURN: this.window = { attack: false, summon: false, chain: false, endPhase: false }; this.normalUsed = false; break;
+      case OcgMessageType.SET: if (e.controller === this.me && e.location === OcgLocation.MZONE) this.normalUsed = true; break;
+      // carte della mano avversaria che conosciamo: rivelate (Trap Dustshoot...) o tornate in mano dal campo
+      case OcgMessageType.CONFIRM_CARDS:
+        for (const c of e.cards) if (c.controller === opp && c.location === OcgLocation.HAND && c.code) this.learnHand(c.code, e.cards.filter((x) => x.code === c.code && x.controller === opp && x.location === OcgLocation.HAND).length);
+        break;
+      case OcgMessageType.MOVE: {
+        if (e.to.controller === opp && e.to.location === OcgLocation.HAND && e.card && e.from.location !== OcgLocation.DECK && e.from.location !== OcgLocation.HAND)
+          this.knownOppHand.push(e.card);
+        if (e.from.controller === opp && e.from.location === OcgLocation.HAND && e.to.location !== OcgLocation.HAND) {
+          const i = e.card ? this.knownOppHand.indexOf(e.card) : -1;
+          if (i >= 0) this.knownOppHand.splice(i, 1);
+        }
+        break;
+      }
     }
+    if (e.type === OcgMessageType.SUMMONING && e.controller === this.me) this.normalUsed = true;
+  }
+
+  /** la mano avversaria contiene almeno n copie di questa carta */
+  private learnHand(code: number, n: number) {
+    while (this.knownOppHand.filter((x) => x === code).length < n) this.knownOppHand.push(code);
   }
 
   // ------------------------------------------------------------ conoscenza del campo
@@ -312,8 +422,22 @@ export class SmartBot implements Agent {
   private value(code: number, onField?: CardView): number {
     const c = this.card(code);
     if (!c) return 1000;
-    if (c.type & T.MONSTER) return Math.max(onField?.attack ?? c.attack, (onField?.defense ?? c.defense) * 0.6) + (c.type & T.EXTRA ? 800 : 0);
-    return 1300;
+    const known = CARD_VALUE[c.name];
+    if (c.type & T.MONSTER) {
+      const body = Math.max(onField?.attack ?? c.attack, (onField?.defense ?? c.defense) * 0.6) + (c.type & T.EXTRA ? 800 : 0);
+      return known ? Math.max(body, known) : body;
+    }
+    return known ?? 1200;
+  }
+
+  /** piano di gioco del nostro mazzo (Chaos, Monarch, Goat Control...) */
+  private planCache: Plan | null = null;
+  private get plan(): Plan {
+    if (!this.planCache) {
+      const d = this.duel.orderedDecks?.[this.me];
+      this.planCache = detectPlan(d ? [...d.main, ...d.extra] : [], this.duel.data);
+    }
+    return this.planCache;
   }
 
   private conditionOk(role: Role | undefined, inOwnTurn: boolean): boolean {
@@ -365,10 +489,11 @@ export class SmartBot implements Agent {
       lastHint: this.lastHint, window: { ...this.window }, actionsThisTurn: this.actionsThisTurn, attackerAtk: this.attackerAtk,
       lastSummonCode: this.lastSummonCode, oppSummoned: this.oppSummoned, oppChained: this.oppChained, myEffect: this.myEffect,
       oppAttacker: this.oppAttacker, triedThisTurn: [...this.triedThisTurn], searchCounter: this.searchCounter,
+      phase: this.phase, normalUsed: this.normalUsed, knownOppHand: [...this.knownOppHand],
     };
   }
   importState(st: ReturnType<SmartBot["exportState"]>) {
-    Object.assign(this, { ...st, window: { ...st.window }, triedThisTurn: new Set(st.triedThisTurn) });
+    Object.assign(this, { ...st, window: { ...st.window }, triedThisTurn: new Set(st.triedThisTurn), knownOppHand: [...st.knownOppHand] });
   }
 
   /**
@@ -378,6 +503,8 @@ export class SmartBot implements Agent {
   chooseQuick(msg: SelectMessage, attempt: number): OcgResponse | null {
     if (attempt > 0 || this.rand() < this.noise) return this.random.choose(msg, attempt);
     if (msg.type === OcgMessageType.SELECT_IDLECMD && this.planning && this.look.metaDecks?.length) return null;
+    if (msg.type === OcgMessageType.SELECT_CHAIN && !msg.forced && this.planning && this.look.metaDecks?.length
+        && this.look.chainSearch !== false && this.chainCandidates(msg).length) return null;
     return this.decide(msg) ?? this.random.choose(msg, attempt);
   }
   searchIdle(msg: SelectMessage): OcgResponse {
@@ -407,6 +534,8 @@ export class SmartBot implements Agent {
           else if (role && this.conditionOk(role, inOwn)) pick = i;
         });
         if (msg.forced && pick === null) pick = 0;
+        // AI forti: la risposta delle regole viene controllata simulando (attivare questa / un'altra / niente)
+        if (!msg.forced && this.planning && this.look.metaDecks?.length && this.look.chainSearch !== false) pick = this.chainSearch(msg, pick);
         if (pick !== null) this.myEffect = msg.selects[pick].code;
         this.window = { attack: false, summon: false, chain: false, endPhase: false };
         return { type: OcgResponseType.SELECT_CHAIN, index: pick };
@@ -494,6 +623,13 @@ export class SmartBot implements Agent {
     return this.monsters(this.me).some((m) => this.faceUp(m) && this.duel.name(m.code) === "Thousand-Eyes Restrict");
   }
 
+  private overextending(): boolean {
+    const mine = this.monsters(this.me).length, theirs = this.monsters(this.opp).length;
+    const backrow = this.spells(this.opp).filter((c) => !this.faceUp(c)).length;
+    const myAtk = this.monsters(this.me).filter((m) => this.faceUp(m) && !this.isDef(m)).reduce((a, m) => a + m.attack, 0);
+    return mine >= theirs + 2 && backrow >= 2 && myAtk < this.duel.lp[this.opp];
+  }
+
   /** C'e' un bersaglio che vale l'effetto di Tsukuyomi? */
   private tsukuyomiHasTarget(): boolean {
     if (this.monsters(this.opp).some((m) => this.faceUp(m) && !this.isToken(m.code))) return true;
@@ -510,6 +646,9 @@ export class SmartBot implements Agent {
       let v = this.value(c.code, view);
       if (c.code === 0 || (view && !this.faceUp(view))) v = 1200; // carta coperta: valore medio
       const mine = c.controller === this.me;
+      // scarti e costi: il piano del mazzo decide cosa sacrificare (il Chaos scarta volentieri LIGHT e DARK)
+      if (mine && (hint === 501 || hint === 504) && c.location === OcgLocation.HAND)
+        v = discardValue(c.code, v, this.plan, this.duel.data, (this.duel.query(this.me, OcgLocation.GRAVE) as (CardView | null)[]).filter(Boolean).map((g) => g!.code));
       // effetto negativo: colpisci l'avversario (o sacrifica le tue carte peggiori)
       // effetto positivo: prendi le carte migliori
       const score = negative ? (mine ? -v - 10000 : v) : positive ? (mine ? v : v - 5000) : v;
@@ -575,14 +714,20 @@ export class SmartBot implements Agent {
     if (cands.length === 1) return heur;
     const seed = (Number(this.duel.seed % 1000003n) * 31 + this.duel.turn * 977 + ++this.searchCounter * 13) >>> 0;
     const debug = typeof process !== "undefined" && process.env?.AI_DEBUG_SEARCH;
-    const heurVals = this.deepValues(heur, seed);
+    // Main Phase 1: si simula su una posizione ricostruita in cui le carte coperte avversarie (inventate ma
+    // plausibili) RISPONDONO gia' durante il nostro turno: Mirror Force, Torrential, Sakuretsu fanno paura.
+    // (sperimentale: nelle prove contro la versione senza ha vinto solo il 42% su 128 duelli, quindi e' spenta)
+    const honest = this.phase === 0x4 && this.look.honest === true ? this.ownTurnValues(msg, cands, seed) : null;
+    const valuesOf = (c: OcgResponse) => honest ? honest[cands.indexOf(c)] : this.deepValues(c, seed);
+    const heurVals = valuesOf(heur);
     if (!heurVals) return heur;
     const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
     let best: OcgResponse = heur, bestV = mean(heurVals), heurV = bestV;
-    const dbg: string[] = debug ? [`${this.describeIdle(msg, heur)}=${heurV.toFixed(2)}*`] : [];
+    const dbg: string[] = debug ? [`${honest ? "[onesta] " : ""}${this.describeIdle(msg, heur)}=${heurV.toFixed(2)}*`] : [];
     for (const c of cands) {
       if (c === heur) continue;
-      const vals = this.deepValues(c, seed);
+      const vals = valuesOf(c);
+      if (vals && vals.length !== heurVals.length) continue;
       if (!vals) continue;
       const v = mean(vals);
       // si cambia mossa solo se l'alternativa e' migliore in modo netto E nella maggior parte dei campioni
@@ -628,7 +773,8 @@ export class SmartBot implements Agent {
     // niente token in attacco, niente Heavy Storm che distrugge piu' carte nostre che loro...)
     const oppBest = this.oppBestAtk(), oppEmpty = this.monsters(this.opp).length === 0;
     const tsukuOk = (code: number) => this.duel.name(code) !== "Tsukuyomi" || this.tsukuyomiHasTarget();
-    msg.summons.forEach((c, i) => tsukuOk(c.code) && uniq("s", c.code) && add(A.SELECT_SUMMON, i));
+    const over = this.overextending();
+    msg.summons.forEach((c, i) => !over && tsukuOk(c.code) && uniq("s", c.code) && add(A.SELECT_SUMMON, i));
     msg.special_summons.forEach((c, i) => !this.selfLock(c.code) && uniq("p", c.code) && add(A.SELECT_SPECIAL_SUMMON, i));
     msg.monster_sets.forEach((c, i) => uniq("m", c.code) && add(A.SELECT_MONSTER_SET, i));
     msg.activates.forEach((c, i) => {
@@ -646,6 +792,58 @@ export class SmartBot implements Agent {
       if (uniq("c", c.code)) add(A.SELECT_POS_CHANGE, i);
     });
     return cands;
+  }
+
+  /** Carte da "risposta": ha senso chiedersi se attivarle adesso o tenerle. */
+  private chainCandidates(msg: Extract<SelectMessage, { type: OcgMessageType.SELECT_CHAIN }>): number[] {
+    const RESP: Role[] = ["holdQuick", "onAttack", "onSummon", "negate", "moon", "stRemoval", "massST", "removal", "burn"];
+    return msg.selects.map((c, i) => ({ c, i })).filter(({ c }) => {
+      const role = this.role(c.code);
+      return !!role && RESP.includes(role) && !this.selfLock(c.code);
+    }).map((x) => x.i);
+  }
+
+  /**
+   * Catena: confronta la scelta delle regole con "non fare niente" e con le altre risposte possibili.
+   * Si simula fino alla fine del turno con l'avversario passivo (non usa le sue carte nascoste: niente sbirciate).
+   */
+  private chainSearch(msg: Extract<SelectMessage, { type: OcgMessageType.SELECT_CHAIN }>, rulePick: number | null): number | null {
+    const extra = this.chainCandidates(msg).filter((i) => i !== rulePick);
+    if (rulePick === null && !extra.length) return null;
+    const cands: (number | null)[] = [rulePick, ...(rulePick === null ? [] : [null]), ...extra].slice(0, 4);
+    const values = cands.map((ix) => this.chainValue({ type: OcgResponseType.SELECT_CHAIN, index: ix }));
+    const ruleV = values[0];
+    if (ruleV === null) return rulePick;
+    let best = rulePick, bestV = ruleV;
+    values.forEach((v, k) => { if (k > 0 && v !== null && v > bestV + CHAIN_MARGIN) { bestV = v; best = cands[k]; } });
+    if (best !== rulePick) this.audit.chainOverrides++;
+    this.audit.chainSearches++;
+    if (typeof process !== "undefined" && process.env?.AI_DEBUG_SEARCH)
+      console.error(`T${this.duel.turn} p${this.me} catena: ${cands.map((c, k) => `${c === null ? "niente" : this.duel.name(msg.selects[c].code)}=${values[k]?.toFixed(2)}`).join(" | ")} -> ${best === null ? "niente" : this.duel.name(msg.selects[best].code)}`);
+    return best;
+  }
+
+  private chainValue(resp: OcgResponse): number | null {
+    const { duel: c } = this.duel.clone();
+    try {
+      const startTurn = c.turn;
+      const self = new SmartBot(this.me, c, mulberry(c.turn * 97 + 5), 0, this.allCards, false);
+      self.importState({ ...this.exportState() });
+      const passive = new PassiveBot(mulberry(11), this.allCards);
+      c.respond(resp);
+      let last: SelectMessage | null = null, attempt = 0;
+      for (let steps = 0; steps < 500; steps++) {
+        const st = c.advance();
+        st.events.forEach((e) => self.observe(e));
+        if (st.winner !== null || c.turn !== startTurn) break;
+        if (st.retry) { attempt++; if (attempt > 15) return null; } else attempt = 0;
+        const m: SelectMessage | null = st.pending ?? last;
+        if (!m) break;
+        last = m;
+        c.respond(m.player === this.me ? self.choose(m, attempt) : passive.choose(m, attempt));
+      }
+      return this.evaluate(c);
+    } catch { return null; } finally { c.destroy(); }
   }
 
   /** Per gli strumenti di analisi: valore profondo di ogni mossa possibile in questa scelta. */
@@ -734,15 +932,18 @@ export class SmartBot implements Agent {
       return tributable.slice(0, n).reduce((a, b) => a + b.v, 0);
     };
     const gain = (code: number) => this.value(code) + (this.isMonarch(code) ? 700 : 0);
-    const summons = msg.summons.map((c, i) => ({ c, i, atk: this.card(c.code)?.attack ?? 0, cost: tributeCost(c.code), g: gain(c.code) }))
+    const summons = (this.noNormal ? [] : msg.summons).map((c, i) => ({ c, i, atk: this.card(c.code)?.attack ?? 0, cost: tributeCost(c.code), g: gain(c.code) }))
       .filter((x) => x.cost === 0 || x.g > x.cost + 300)
       .filter((x) => this.duel.name(x.c.code) !== "Tsukuyomi" || this.tsukuyomiHasTarget())
       .sort((a, b) => (b.g - b.cost) - (a.g - a.cost));
-    const best = summons[0];
+    // non scoprirsi troppo: se siamo gia' avanti di 2 mostri e l'avversario ha 2+ carte coperte,
+    // un mostro in piu' rischia solo di finire sotto Torrential Tribute / Mirror Force
+    const overextend = this.overextending();
+    const best = overextend ? undefined : summons[0];
     const isFlip = (code: number) => !!((this.card(code)?.type ?? 0) & T.FLIP);
     if (best && !isFlip(best.c.code) && (oppEmpty || best.atk > oppBest || best.atk >= 1900 || best.cost > 0) && fresh(k("sum", best.c)))
       return act(SelectIdleCMDAction.SELECT_SUMMON, best.i, k("sum", best.c));
-    const sets = msg.monster_sets.map((c, i) => ({ c, i, d: this.card(c.code) }))
+    const sets = (this.noNormal ? [] : msg.monster_sets).map((c, i) => ({ c, i, d: this.card(c.code) }))
       .filter((x) => tributeCost(x.c.code) === 0)
       .sort((a, b) => Number(!!(b.d && b.d.type & T.FLIP)) - Number(!!(a.d && a.d.type & T.FLIP)) || (b.d?.defense ?? 0) - (a.d?.defense ?? 0));
     const flipSet = sets.find((x) => x.d && x.d.type & T.FLIP);
@@ -786,6 +987,11 @@ export class SmartBot implements Agent {
       .filter((x) => x.me).sort((x, y) => y.me!.attack - x.me!.attack);
     const totalAtk = order.reduce((s, x) => s + x.me!.attack, 0);
     const pressing = totalAtk >= this.duel.lp[this.opp] && order.length > opp.length; // c'e' odore di letale
+    // campo avversario vuoto ma con carte coperte: si attacca prima col mostro che vale meno, per "bruciare"
+    // Mirror Force, Sakuretsu Armor o Magic Cylinder prima che colpiscano il mostro migliore
+    const backrow = this.spells(this.opp).filter((c) => !this.faceUp(c)).length;
+    if (opp.length === 0 && backrow > 0 && order.length > 1)
+      order.sort((x, y) => this.value(x.me!.code, x.me!) - this.value(y.me!.code, y.me!));
     for (const { i, me } of order) {
       const beats = opp.some((o) => (this.faceUp(o) ? (this.isDef(o) ? me!.attack > o.defense : me!.attack > o.attack)
         : me!.attack >= 1500 || (pressing && me!.attack >= 1000)));
@@ -815,4 +1021,29 @@ class PassiveBot {
 
 function mulberry(a: number) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Ritrova nella posizione ricostruita la stessa mossa scelta nella posizione vera (stessa carta, stesso posto). */
+function mapIdle(real: Extract<SelectMessage, { type: OcgMessageType.SELECT_IDLECMD }>, r: OcgResponse,
+                 syn: Extract<SelectMessage, { type: OcgMessageType.SELECT_IDLECMD }>): OcgResponse | null {
+  if (r.type !== OcgResponseType.SELECT_IDLECMD) return null;
+  const A = SelectIdleCMDAction;
+  if (r.action === A.TO_BP) return { type: OcgResponseType.SELECT_IDLECMD, action: syn.to_bp ? A.TO_BP : A.TO_EP, index: null };
+  if (r.action === A.TO_EP) return { type: OcgResponseType.SELECT_IDLECMD, action: A.TO_EP, index: null };
+  const pick = (a: { code: number; location: number; sequence: number; description?: bigint }[], b: typeof a) => {
+    if (r.index === null || !a[r.index]) return null;
+    const c = a[r.index];
+    const j = b.findIndex((x) => x.code === c.code && x.location === c.location
+      && (c.location === OcgLocation.HAND || x.sequence === c.sequence) && (c.description === undefined || x.description === c.description));
+    return j >= 0 ? { type: OcgResponseType.SELECT_IDLECMD, action: r.action, index: j } as OcgResponse : null;
+  };
+  switch (r.action) {
+    case A.SELECT_SUMMON: return pick(real.summons, syn.summons);
+    case A.SELECT_SPECIAL_SUMMON: return pick(real.special_summons, syn.special_summons);
+    case A.SELECT_MONSTER_SET: return pick(real.monster_sets, syn.monster_sets);
+    case A.SELECT_SPELL_SET: return pick(real.spell_sets, syn.spell_sets);
+    case A.SELECT_ACTIVATE: return pick(real.activates, syn.activates);
+    case A.SELECT_POS_CHANGE: return pick(real.pos_changes, syn.pos_changes);
+  }
+  return null;
 }

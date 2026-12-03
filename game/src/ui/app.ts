@@ -36,6 +36,7 @@ export class GameApp {
   constructor(private root: HTMLElement, private c: GameContent) {
     this.rarity = rarityIndex(c.packs);
     this.limits = Object.fromEntries(Object.entries(c.data.pool).map(([k, e]) => [k, e.limit]));
+    this.settleInterrupted();
     this.title();
   }
 
@@ -90,6 +91,23 @@ export class GameApp {
       this.save.persist();
       this.dialogue(this.c.campaign.intro, () => this.choosePacks());
     });
+  }
+
+  /**
+   * Duello lasciato a meta' (pagina ricaricata o chiusa): conta come sconfitta, senza premio.
+   * Altrimenti basterebbe ricaricare la pagina per non perdere mai (e non uscire mai dal torneo).
+   */
+  private settleInterrupted() {
+    const pr = this.progress;
+    const a = pr.activeDuel;
+    if (!a) return;
+    delete pr.activeDuel;
+    pr.losses++;
+    const loc = this.c.campaign.locations.find((l) => l.id === a.loc);
+    if (loc?.tournament) pr.tourney = [];
+    this.save.persist();
+    const name = this.c.characters[a.opp]?.name ?? "l'avversario";
+    setTimeout(() => this.toast(`Il duello contro ${name} è stato interrotto: conta come sconfitta${loc?.tournament ? " e il torneo ricomincia" : ""}.`), 300);
   }
 
   // ================================================================ dialoghi
@@ -307,14 +325,19 @@ export class GameApp {
       <p>${escapeHtml(ch.dialogue?.intro ?? "Duelliamo!")}</p><button data-act="go">Duella!</button> <button data-act="back" class="ghost">Non ora</button></div></div>`, "center");
     s.querySelector(".who")!.append(this.portrait(id, true));
     this.on('[data-act="back"]', () => this.map());
+    let started = false;
     this.on('[data-act="go"]', () => {
+      if (started) return; // doppio clic su "Duella!"
+      started = true;
+      pr.activeDuel = { opp: id, loc: loc.id };
+      this.save.persist();
       const opp = opponentDeck(id, ch, this.c.data, this.c.packs, this.c.refs);
       const seed = BigInt(Math.floor(Math.random() * 2 ** 31)) + 1n;
       new DuelScreen(this.root, this.c.core, this.c.data, [pr.deck!, opp], seed, {
         opponentName: ch.name, opponentColor: ch.color, noise: ch.ai?.noise ?? 0,
         aiLevel: ch.ai?.level, metaDecks: Object.values(this.c.refs), aiClient: this.aiClient(),
         alwaysAskChain: this.save.data.settings.alwaysAskChain, aiDelayMs: this.save.data.settings.aiSpeedMs,
-        onEnd: (r) => this.afterDuel(id, loc, r.winner, r.lp[0]),
+        onEnd: (r) => this.afterDuel(id, loc, r.winner, r.lp[0], r.forfeit || r.turns < 4),
         autoplay: location.hash.includes("autoplay"),
       });
     });
@@ -329,14 +352,16 @@ export class GameApp {
     return this.worker;
   }
 
-  private afterDuel(id: string, loc: Location, winner: number, lpLeft: number) {
+  private afterDuel(id: string, loc: Location, winner: number, lpLeft: number, noConsolation = false) {
     const pr = this.progress;
+    delete pr.activeDuel;
     const ch = this.c.characters[id];
     const won = winner === 0;
     const first = won && !pr.beaten.includes(id);
     // la rivincita contro un avversario gia' battuto paga meta'
     const base = (ch.reward ?? 150) * (first ? 1 : REMATCH_SHARE);
-    const gain = won ? winReward(base, lpLeft) : LOSS_CONSOLATION;
+    // abbandonare (o perdere in 3 turni) non paga: niente soldi facili con Sfida -> Abbandona
+    const gain = won ? winReward(base, lpLeft) : noConsolation ? 0 : LOSS_CONSOLATION;
     this.save.data.money += gain;
     if (won) { pr.wins++; if (first) pr.beaten.push(id); } else pr.losses++;
     // torneo: si avanza solo vincendo di fila, una sconfitta fa ricominciare dal primo turno

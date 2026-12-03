@@ -79,7 +79,13 @@ const QUERY_FLAGS = 1 | 2 | 16 | 256 | 512; // code, position, level, attack, de
 
 /** Carta da piazzare direttamente in una zona (posizioni costruite dall'AI per le simulazioni). */
 export interface PlacedCard { team: 0 | 1; code: number; location: OcgLocation; sequence: number; position: number }
-export interface PositionSetup { placed: PlacedCard[]; lp: [number, number] }
+export interface PositionSetup {
+  placed: PlacedCard[];
+  lp: [number, number];
+  /** la squadra 0 puo' attaccare gia' nel turno 1 (posizione ricostruita a meta' del proprio turno) */
+  attackFirstTurn?: boolean;
+}
+const FIRST_TURN_DRAW = 0x200n, ATTACK_FIRST_TURN = 0x2n;
 
 export class DuelSession {
   readonly handle: OcgDuelHandle;
@@ -104,7 +110,8 @@ export class DuelSession {
     readonly setup?: PositionSetup,
   ) {
     const handle = core.createDuel({
-      flags: DUEL_MODES[data.phase.duel_mode],
+      // nelle posizioni ricostruite niente pescata extra al turno 1 (la mano e' gia' quella vera)
+      flags: setup ? (DUEL_MODES[data.phase.duel_mode] & ~FIRST_TURN_DRAW) | (setup.attackFirstTurn ? ATTACK_FIRST_TURN : 0n) : DUEL_MODES[data.phase.duel_mode],
       seed: [seed | 1n, seed ^ 0x9e3779b97f4a7c15n, seed * 3n + 7n, seed * 5n + 11n],
       team1: { startingLP: setup?.lp[0] ?? 8000, startingDrawCount: setup ? 0 : 5, drawCountPerTurn: 1 },
       team2: { startingLP: setup?.lp[1] ?? 8000, startingDrawCount: setup ? 0 : 5, drawCountPerTurn: 1 },

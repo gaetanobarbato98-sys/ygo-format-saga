@@ -38,7 +38,7 @@ export interface DuelOptions {
   alwaysAskChain?: boolean;
   aiDelayMs?: number;
   /** chiamata a fine duello: vincitore (0 tu, 1 avversario, 2 pareggio) */
-  onEnd: (result: { winner: number; lp: [number, number]; turns: number }) => void;
+  onEnd: (result: { winner: number; lp: [number, number]; turns: number; forfeit?: boolean }) => void;
   /** solo per i test: anche il lato del giocatore lo gioca l'AI */
   autoplay?: boolean;
   /** livello di forza dell'avversario (1-5, vedi ai/levels.ts) */
@@ -149,6 +149,7 @@ export class DuelScreen {
 
   /** Mossa dell'avversario: le scelte veloci qui, la ricerca lunga nel Web Worker. */
   private botMove(msg: SelectMessage) {
+    if (this.finished) return; // duello chiuso (abbandono) mentre l'AI aspettava il suo turno
     const quick = this.bot.chooseQuick(msg, this.botAttempt);
     if (quick) return this.answer(quick);
     const client = this.opts.aiClient;
@@ -156,7 +157,7 @@ export class DuelScreen {
     const t0 = performance.now();
     client.idle(1, this.duel.history.slice(), msg, this.bot.exportState(), (Math.random() * 2 ** 31) | 0)
       .then(({ resp, state }) => {
-        if (this.pending !== msg) return;
+        if (this.finished || this.pending !== msg) return;
         (globalThis as any).__aiWorkerCalls = ((globalThis as any).__aiWorkerCalls ?? 0) + 1;
         this.bot.importState(state);
         // un attimo di "riflessione" visibile anche quando la ricerca e' rapida
@@ -166,6 +167,7 @@ export class DuelScreen {
   }
 
   private answer(resp: OcgResponse) {
+    if (this.finished) return;
     this.closeModal();
     this.duel.respond(resp);
     this.loop();
@@ -365,7 +367,13 @@ export class DuelScreen {
     m.style.left = `${ev.clientX}px`;
     m.style.top = `${ev.clientY}px`;
     document.body.append(m);
+    // il menu non deve mai uscire dallo schermo (carte sul bordo destro o in basso)
+    const r = m.getBoundingClientRect();
+    if (r.right > innerWidth - 6) m.style.left = `${Math.max(6, innerWidth - r.width - 6)}px`;
+    if (r.bottom > innerHeight - 6) m.style.top = `${Math.max(6, innerHeight - r.height - 6)}px`;
     setTimeout(() => document.addEventListener("click", () => m.remove(), { once: true }));
+    // se la finestra cambia dimensione il menu resterebbe nel punto sbagliato (anche fuori dallo schermo)
+    addEventListener("resize", () => m.remove(), { once: true });
   }
 
   private renderBar(msg: SelectMessage | null) {
@@ -390,7 +398,7 @@ export class DuelScreen {
     const quit = document.createElement("button");
     quit.className = "ghost";
     quit.textContent = "Abbandona";
-    quit.onclick = () => { if (confirm("Abbandonare il duello? Conta come sconfitta.")) this.finish(1); };
+    quit.onclick = () => { if (confirm("Abbandonare il duello? Conta come sconfitta.")) this.finish(1, true); };
     this.barEl.append(quit);
   }
 
@@ -529,10 +537,10 @@ export class DuelScreen {
   }
 
   private finished = false;
-  private finish(winner: number) {
+  private finish(winner: number, forfeit = false) {
     if (this.finished) return;
     this.finished = true;
-    const result = { winner, lp: [...this.duel.lp] as [number, number], turns: this.duel.turn };
+    const result = { winner, lp: [...this.duel.lp] as [number, number], turns: this.duel.turn, forfeit };
     this.duel.destroy();
     this.opts.onEnd(result);
   }

@@ -19,6 +19,8 @@ export interface PhaseProgress {
   activeDeck?: number;
   /** avversari battuti (id) */
   beaten: string[];
+  /** duello in corso: se la pagina viene chiusa o ricaricata a meta', conta come sconfitta */
+  activeDuel?: { opp: string; loc: string };
   /** torneo in corso: avversari battuti di fila (una sconfitta lo azzera) */
   tourney?: string[];
   /** fase completata (boss battuto) */

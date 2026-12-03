@@ -18,6 +18,8 @@ Strumenti di bilanciamento: `npm run sim`, `npm run pack-sim`, `npx tsx tools/ca
 
 Revisione automatica dell'AI: `npm run review` (nella cartella `game`) gioca 40 partite AI contro AI e scrive in `ai-review.md` le mosse sospette (attacchi suicidi, letali mancati, Pot of Greed non usato, partite bloccate, mosse che un'analisi più profonda giudica molto peggiori dell'alternativa).
 
+Chaos test dell'interfaccia: `python3 game/tools/chaos-test.py --steps 500` (serve `pip install playwright` e il gioco avviato) clicca a caso ovunque, ricarica a metà duello, corrompe il salvataggio e ridimensiona la finestra, poi elenca errori, blocchi e problemi visivi. Con `--duel nico` fa caos solo dentro un duello.
+
 ## Storia: M0, prototipo tecnico
 
 Piattaforma scelta: **TypeScript + ocgcore in WebAssembly** ([ocgcore-wasm](https://github.com/n1xx1/ocgcore-wasm)).

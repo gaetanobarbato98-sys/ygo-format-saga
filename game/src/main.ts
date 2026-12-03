@@ -1,5 +1,6 @@
 import createCore from "ocgcore-wasm";
 import { loadPhase, MissingImagesError } from "./engine/data";
+import { enableTouchZoom } from "./ui/cards";
 import { parseYdk } from "./engine/deck";
 import type { Deck } from "./engine/types";
 import { GameApp } from "./ui/app";
@@ -25,6 +26,7 @@ async function main() {
   await Promise.all([...refNames].map(async (n) => {
     refs[n] = parseYdk(await (await fetch(`${BASE}decks/${phase}/ref/${n}.ydk`)).text(), n);
   }));
+  enableTouchZoom(data);
   const game = new GameApp(app, { core, data, packs, campaign, characters, refs });
   if (location.hash.includes("debug")) (window as any).__game = game; // solo per i test automatici
 }

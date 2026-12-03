@@ -73,3 +73,12 @@ AGPL-3.0, come ygopro-core e gli script delle carte di ProjectIgnis da cui il gi
   Messo in `game/tests/reports/`, diventa un caso di prova: `npx tsx tools/replay-report.ts --all` (cartella `game`)
   controlla che l'AI non rifaccia la mossa segnalata.
 - `docs/verifica-regole-goat.md`: le carte da provare in partita per controllare che si comportino come nel 2005.
+
+## Giocare su iPhone / telefono (stessa rete Wi-Fi del PC)
+
+1. Sul PC fai doppio clic su **`gioca-su-telefono.bat`** (fa gli stessi passi di `run.bat`, poi avvia il gioco in modalità rete).
+2. La finestra mostra uno o più indirizzi tipo `http://192.168.1.23:4173`: aprilo sull'iPhone in **Safari**.
+3. Condividi → **Aggiungi alla schermata Home**: da lì si apre a schermo intero come un'app.
+4. Gioca in orizzontale. Tieni premuta una carta per ingrandirla; **☰ Info** apre registro e dettagli.
+
+Il PC deve restare acceso con la finestra aperta. I salvataggi del telefono sono separati da quelli del PC.

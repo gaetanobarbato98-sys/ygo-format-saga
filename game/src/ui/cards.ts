@@ -72,6 +72,7 @@ export function cardEl(info: CardInfo | null, data: LoadedPhase, hidden = false,
   if (isDefense(info.position)) el.classList.add("defense");
   if (hidden || !row) { el.classList.add("back"); el.append(backImg()); return el; }
   if (faceDown) el.classList.add("facedown-own");
+  el.dataset.code = String(info.code); // per lo zoom col dito (tenere premuto)
   const type = info.type ?? row.type;
   const isMonster = (type & T.MONSTER) !== 0;
   el.classList.add("img", frameClass(type));
@@ -123,4 +124,38 @@ export function cardDetailHtml(code: number, data: LoadedPhase, extra?: CardInfo
     <div class="tl">${typeLine(row.type, row.attribute)}${isMonster && row.level ? ` · Liv. ${row.level}` : ""}${limitTxt}${preErrata}</div>
     ${isMonster ? `<div class="atkdef">ATK ${fmt(atk)} / DEF ${fmt(def)}</div>` : ""}
     <p>${escapeHtml(desc).replace(/\n/g, "<br>")}</p>`;
+}
+
+/**
+ * Touch (telefono/tablet): tenendo premuta una carta per mezzo secondo si apre la carta ingrandita col testo.
+ * Sul PC non cambia nulla (il dettaglio compare passando col mouse).
+ */
+export function enableTouchZoom(data: LoadedPhase) {
+  let timer = 0, fired = false, startX = 0, startY = 0;
+  const close = () => document.querySelector(".zoom")?.remove();
+  document.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "mouse") return;
+    const card = (ev.target as HTMLElement).closest?.(".card[data-code]") as HTMLElement | null;
+    fired = false;
+    if (!card) return;
+    startX = ev.clientX; startY = ev.clientY;
+    timer = window.setTimeout(() => {
+      fired = true;
+      close();
+      const code = Number(card.dataset.code);
+      const z = document.createElement("div");
+      z.className = "zoom";
+      z.innerHTML = `<div class="zoom-box"><div class="zoom-text">${cardDetailHtml(code, data)}</div><button class="ghost">Chiudi</button></div>`;
+      z.onclick = close;
+      document.body.append(z);
+      navigator.vibrate?.(15);
+    }, 450);
+  }, { passive: true });
+  const cancel = () => clearTimeout(timer);
+  document.addEventListener("pointerup", cancel, { passive: true });
+  document.addEventListener("pointercancel", cancel, { passive: true });
+  document.addEventListener("pointermove", (ev) => { if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 12) cancel(); }, { passive: true });
+  // dopo una pressione lunga il "click" non deve anche aprire il menu della carta
+  document.addEventListener("click", (ev) => { if (fired) { fired = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", (ev) => { if ((ev.target as HTMLElement).closest?.(".card")) ev.preventDefault(); });
 }

@@ -1,0 +1,15 @@
+{
+  "name": "YGO Format Saga",
+  "short_name": "Format Saga",
+  "description": "Fan game: campagna attraverso i format storici di Yu-Gi-Oh!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#18130f",
+  "theme_color": "#18130f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

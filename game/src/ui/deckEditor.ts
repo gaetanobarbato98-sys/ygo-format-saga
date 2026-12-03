@@ -65,7 +65,7 @@ export class DeckEditor {
     const refOpts = Object.keys(this.o.refs).filter((r) => REF_LABEL[r]).map((r) => `<option value="${r}">${REF_LABEL[r]}</option>`).join("");
     this.o.host.innerHTML = `
       <div class="de">
-        <aside class="de-detail"><p class="sub">Passa sopra una carta per vederla qui.</p></aside>
+        <aside class="de-detail"><p class="sub">Passa sopra una carta per vederla qui (sul telefono: tienila premuta).</p></aside>
         <section class="de-deck">
           <div class="de-top">
             <select class="de-slot"></select>

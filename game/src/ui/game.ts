@@ -84,6 +84,11 @@ export class DuelScreen {
     this.duel = new DuelSession(core, data, decks, seed, rand);
     const lvl = aiLevel(opts.aiLevel, opts.aiLevel === undefined ? opts.noise : undefined);
     const look: LookaheadOpts = lvl.depth === 2 && opts.metaDecks?.length ? { ...lvl.look, metaDecks: opts.metaDecks } : {};
+    // telefono: stessa logica ma meno simulazioni per mossa (meno attesa, meno batteria, telefono meno caldo)
+    if (look.metaDecks && typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches) {
+      look.samples = Math.min(look.samples ?? 4, 3);
+      look.candidates = Math.min(look.candidates ?? 7, 6);
+    }
     this.bot = new SmartBot(1, this.duel, mulberry32(Number(seed % 999983n) + 3), lvl.noise, () => allCards, lvl.depth > 0, look);
     if (look.metaDecks) opts.aiClient?.startDuel(this.duel.orderedDecks, seed, look);
     this.helper = new RandomBot(mulberry32(Number(seed % 7919n) + 5), () => allCards);
@@ -99,7 +104,7 @@ export class DuelScreen {
     this.root.innerHTML = `
       <div class="duel">
         <aside class="side">
-          <div class="detail"><p class="hint">Passa sopra una carta per leggerla.</p></div>
+          <div class="detail"><p class="hint">Passa sopra una carta per leggerla (sul telefono: tienila premuta).</p></div>
           <div class="log"></div>
         </aside>
         <main class="table">
@@ -490,6 +495,12 @@ export class DuelScreen {
       if (msg.to_m2) btn("Main Phase 2", { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_M2, index: null });
       if (msg.to_ep) btn("Fine turno", { type: OcgResponseType.SELECT_BATTLECMD, action: SelectBattleCMDAction.TO_EP, index: null });
     }
+    // telefono: registro e dettagli carta stanno in un pannello a scomparsa
+    const info2 = document.createElement("button");
+    info2.className = "ghost only-touch";
+    info2.textContent = "☰ Info";
+    info2.onclick = () => this.root.querySelector(".duel")?.classList.toggle("show-side");
+    this.barEl.append(info2);
     const report = document.createElement("button");
     report.className = "ghost";
     report.textContent = "⚑ Segnala mossa";

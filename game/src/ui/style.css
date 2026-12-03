@@ -369,3 +369,60 @@ button.sm { padding: 5px 10px; font-size: 13px; }
 @keyframes fxAttacker { 40% { transform: translateY(-14px) scale(1.08); box-shadow: 0 0 24px 4px rgba(255,120,90,.9); } }
 @keyframes fxTarget { 50% { box-shadow: 0 0 0 3px #ff5a45, 0 0 26px 6px rgba(255,90,69,.85); filter: brightness(1.25); } }
 .card.defense.fx-summon, .card.defense.fx-attacker { animation-name: none; box-shadow: 0 0 22px 4px rgba(255,230,150,.8); }
+
+/* ---- touch / telefono ---- */
+.only-touch { display: none; }
+@media (pointer: coarse) {
+  .only-touch { display: inline-flex; }
+  button { min-height: 40px; }
+  .menu button { min-height: 44px; font-size: 15px; }
+  .card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  .card.actionable:hover, .card.defense.actionable:hover { transform: none; }
+}
+.zoom { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.78); display: grid; place-items: center; padding: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
+.zoom-box { display: flex; gap: 16px; align-items: flex-start; max-width: 760px; max-height: 92vh; background: var(--panel);
+  border: 1px solid var(--gold); border-radius: 14px; padding: 14px; overflow: auto; }
+.zoom-text img { max-height: 70vh; max-width: min(300px, 40vw); border-radius: 10px; }
+.zoom-text { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-content: start; }
+.zoom-text img { grid-row: span 6; }
+.zoom-text h3 { margin: 0 0 4px; }
+.zoom-text { font-size: 14px; line-height: 1.4; }
+.zoom-box button { position: sticky; top: 0; flex: none; }
+.modal .box { max-height: 90vh; overflow-y: auto; }
+
+/* telefono in orizzontale: tavolo a tutto schermo, pannello laterale a scomparsa */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --card-h: clamp(44px, calc((100vh - 52px) / 6.4), 90px); --card-w: calc(var(--card-h) / 1.43); }
+  body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .duel { grid-template-columns: 1fr; grid-template-rows: 1fr; height: 100vh; }
+  .duel .side { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: min(320px, 70vw); transform: translateX(-105%);
+    transition: transform .25s; overflow-y: auto; background: var(--panel); box-shadow: 8px 0 30px rgba(0,0,0,.6); }
+  .duel.show-side .side { transform: none; }
+  .field { padding: 4px 10px; gap: 2px; }
+  .field section { gap: 3px; }
+  .mid { grid-template-columns: 64px auto 1fr; gap: 6px; }
+  .lp { padding: 4px; } .lp b { font-size: 18px; } .lp span { font-size: 9px; }
+  .pile span { font-size: 9px; }
+  .bar { padding: 4px 10px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .bar button { min-height: 34px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+  .bar .turninfo { font-size: 12px; white-space: nowrap; }
+  .phases span { padding: 2px 4px; font-size: 10px; }
+  .chain-view { min-width: 130px; font-size: 11px; }
+  .hud { padding: 6px 10px; }
+  .screen.with-hud { padding-top: 64px; }
+  .map-screen { flex-direction: row; }
+  .map { margin: 6px; min-height: calc(100vh - 76px); }
+  .loc-panel { width: 230px; overflow-y: auto; max-height: calc(100vh - 64px); padding: 8px; }
+  .node .dot { width: 30px; height: 30px; font-size: 14px; }
+  .node.boss .dot { width: 38px; height: 38px; }
+  .node .lbl { font-size: 9.5px; padding: 1px 5px; max-width: 110px; text-align: center; }
+  .node { gap: 2px; }
+  .dialogue { flex-direction: row; }
+  .portrait.big { width: 90px; height: 90px; font-size: 32px; }
+}
+/* telefono in verticale: invito a girarlo durante il duello */
+@media (orientation: portrait) and (max-width: 600px) {
+  .duel::before { content: "↻ Gira il telefono in orizzontale per giocare meglio"; position: fixed; z-index: 50; left: 8px; right: 8px; top: 8px;
+    text-align: center; padding: 8px; border-radius: 10px; background: rgba(217,180,90,.95); color: #1d1a17; font-weight: 700; font-size: 13px; }
+}

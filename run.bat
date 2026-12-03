@@ -56,11 +56,35 @@ if errorlevel 1 goto :fail
 call npm run --silent images
 if errorlevel 1 goto :fail
 
+if /i "%~1"=="telefono" goto :phone
+
 echo.
 echo [5/5] Avvio del gioco nel browser...
 echo       Lascia aperta questa finestra mentre giochi: chiudendola chiudi il gioco.
 echo.
 call npm run --silent dev -- --open
+echo.
+echo Il gioco si e' chiuso.
+pause
+exit /b 0
+
+:phone
+echo.
+echo [5/5] Preparo la versione per il telefono...
+call npm run --silent build
+if errorlevel 1 goto :fail
+echo.
+echo  ==========================================================
+echo   Sul telefono (stessa rete Wi-Fi di questo PC) apri Safari
+echo   e vai a uno di questi indirizzi:
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "tokens=* delims= " %%b in ("%%a") do echo      http://%%b:4173
+echo.
+echo   Poi: Condividi ^> Aggiungi alla schermata Home.
+echo   Se Windows chiede il permesso del firewall: consenti (reti private).
+echo   Lascia aperta questa finestra mentre giochi.
+echo  ==========================================================
+echo.
+call npx vite preview --host --port 4173 --strictPort
 echo.
 echo Il gioco si e' chiuso.
 pause

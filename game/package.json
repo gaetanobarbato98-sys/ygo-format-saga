@@ -15,6 +15,7 @@
   },
   "license": "AGPL-3.0-or-later",
   "dependencies": {
+    "@fontsource/cinzel": "^5.3.0",
     "ocgcore-wasm": "^0.1.7"
   },
   "devDependencies": {

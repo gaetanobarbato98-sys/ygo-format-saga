@@ -1,3 +1,4 @@
+import "@fontsource/cinzel/700.css"; // carattere del tavolo (incluso nel gioco: funziona anche offline)
 import createCore from "ocgcore-wasm";
 import { loadPhase, MissingImagesError } from "./engine/data";
 import { enableTouchZoom } from "./ui/cards";

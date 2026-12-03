@@ -432,3 +432,52 @@ button.sm { padding: 5px 10px; font-size: 13px; }
 .box.settings label { display: flex; gap: 8px; align-items: center; margin: 4px 0; cursor: pointer; }
 .box.settings .row { display: flex; gap: 14px; flex-wrap: wrap; }
 body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+
+/* ================= Tavolo "classico" (bozza A): tappeto verde, oro, fascia centrale ================= */
+.duel { --felt: #1e3a2a; --gold: #e8c66a; --wood: #211810; font-variant-numeric: tabular-nums; }
+.duel .side { background: var(--wood); border-right: 1px solid #4a3a26; }
+.duel .detail { border-bottom: 1px solid #4a3a26; }
+.duel .detail h3 { font-family: Cinzel, Georgia, serif; font-size: 19px; letter-spacing: .3px; }
+.duel .detail .tl { color: #c9b48a; }
+.duel .detail-img { border: 3px solid var(--gold); border-radius: 10px; }
+.duel .log { color: #cbbd9f; }
+.duel .log b { color: #f3ead7; }
+.duel .table { background: #173022; background-image: radial-gradient(ellipse at 50% 50%, #2c5a3d 0%, #1b3a28 45%, #12261a 100%); }
+.duel .field { justify-content: center; gap: 4px; }
+.duel .mid { grid-template-columns: 1fr auto; gap: 18px; }
+.duel .board { justify-self: center; }
+.duel .zones .card.empty, .duel .side-me .zones .card.empty, .duel .side-opp .zones .card.empty {
+  border: 2px dashed rgba(240,220,170,.32); background: rgba(0,0,0,.12); }
+.duel .card:not(.empty):not(.back) { border-color: var(--gold); }
+.duel .pile span { color: #c9b48a; }
+.centerline { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 6px -18px; padding: 8px 22px;
+  background: rgba(10,8,5,.55); border-top: 1px solid rgba(232,198,106,.35); border-bottom: 1px solid rgba(232,198,106,.35); }
+.centerline .lp { flex-direction: row; align-items: baseline; gap: 10px; padding: 0; background: none; }
+.centerline .lp span { font-size: 11px; letter-spacing: 2px; }
+.centerline .lp b { font-family: Cinzel, Georgia, serif; font-size: 30px; font-weight: 700; line-height: 1; }
+.centerline .lp-opp span { color: #e7a08f; } .centerline .lp-opp b { color: #ff8f7a; }
+.centerline .lp-me span { color: #9cc4e8; } .centerline .lp-me b { color: #8cc7ff; }
+.centerline .lp-me { flex-direction: row-reverse; }
+.centerline .lp .thinking { margin: 0 0 0 8px; }
+.centerline .lp-pop { top: -22px; }
+.centerline .phases { margin: 0; }
+.centerline .phases span { font-size: 12px; padding: 5px 9px; background: rgba(255,255,255,.08); color: #b9ab90; }
+.centerline .phases.me span.on { background: #8cc7ff; color: #0d1a26; }
+.centerline .phases.opp span.on { background: #ff8f7a; color: #2a0d08; }
+.duel .side-me .row.hand .card.actionable { transform: translateY(-10px); box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(232,198,106,.8); }
+.duel .bar { background: #120d08; border-top: 1px solid #4a3a26; }
+.duel .bar button:not(.ghost) { background: var(--gold); color: #1b130b; font-weight: 800; }
+.duel .chain-view { border-color: var(--gold); }
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --card-h: clamp(38px, calc((100vh - 96px) / 6.9), 90px); --card-w: calc(var(--card-h) / 1.43); }
+  .duel .field { padding: 2px 10px; gap: 1px; min-height: 0; overflow: hidden; }
+  .duel .field section { gap: 2px; }
+  .duel .row { gap: 6px; }
+  .centerline { padding: 2px 10px; margin: 1px -10px; gap: 8px; }
+  .centerline .lp b { font-size: 17px; }
+  .centerline .lp span { font-size: 9px; }
+  .centerline .phases span { padding: 1px 5px; font-size: 10px; }
+  .duel .piles { gap: 5px; }
+  .duel .pile span { font-size: 8.5px; }
+  .duel .side-me .row.hand .card.actionable { transform: translateY(-4px); }
+}

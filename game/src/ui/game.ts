@@ -277,6 +277,7 @@ export class DuelScreen {
 
     const f = this.fieldEl;
     f.innerHTML = "";
+    const lps: (HTMLElement | null)[] = [null, null];
     for (const p of [1, 0] as const) {
       const side = document.createElement("section");
       side.className = `side-${p === HUMAN ? "me" : "opp"}`;
@@ -305,6 +306,7 @@ export class DuelScreen {
       );
       const lp = document.createElement("div");
       lp.className = "lp";
+      lp.className = `lp ${p === HUMAN ? "lp-me" : "lp-opp"}`;
       lp.innerHTML = `<span>${p === HUMAN ? "TU" : escapeHtml(this.opts.opponentName.toUpperCase())}</span><b>${this.shownLp[p]}</b>`;
       this.animateLp(lp, p);
       if (p !== HUMAN && this.pending && this.pending.player !== HUMAN && !isQuick(this.pending)) {
@@ -313,16 +315,30 @@ export class DuelScreen {
         t.innerHTML = `<i></i><i></i><i></i> sta pensando`;
         lp.append(t);
       }
-      if (p !== HUMAN && this.opts.opponentColor) lp.style.borderTop = `3px solid ${this.opts.opponentColor}`;
+      lps[p] = lp;
       const board = document.createElement("div");
       board.className = "board";
       board.append(...(p === HUMAN ? [mRow, sRow] : [sRow, mRow]));
       const mid = document.createElement("div");
       mid.className = "mid";
-      mid.append(lp, board, piles);
+      mid.append(board, piles);
       side.append(...(p === HUMAN ? [mid, handRow] : [handRow, mid]));
       f.append(side);
+      // tra i due campi: la fascia con i punti vita e le fasi (tavolo "classico")
+      if (p !== HUMAN) {
+        const center = document.createElement("div");
+        center.className = "centerline";
+        f.append(center);
+      }
     }
+    const center = f.querySelector(".centerline")!;
+    const phases = document.createElement("div");
+    phases.className = `phases ${this.duel.turnPlayer === HUMAN ? "me" : "opp"}`;
+    const P: [number, string, string][] = [[0x1, "DP", "Draw Phase"], [0x2, "SP", "Standby Phase"], [0x4, "M1", "Main Phase 1"],
+      [0x8, "BP", "Battle Phase"], [0x100, "M2", "Main Phase 2"], [0x200, "EP", "End Phase"]];
+    const cur = this.phase >= 0x8 && this.phase < 0x100 ? 0x8 : this.phase;
+    phases.innerHTML = P.map(([v, l, t]) => `<span class="${v === cur ? "on" : ""}" title="${t}">${l}</span>`).join("");
+    center.append(lps[1]!, phases, lps[0]!);
     this.renderBar(msg);
     this.flashes.clear();
     this.renderChain();
@@ -475,13 +491,6 @@ export class DuelScreen {
     info.className = "turninfo";
     info.textContent = `Turno ${this.duel.turn} · ${this.duel.turnPlayer === HUMAN ? "tocca a te" : "tocca all'avversario"}`;
     this.barEl.append(info);
-    const phases = document.createElement("div");
-    phases.className = `phases ${this.duel.turnPlayer === HUMAN ? "me" : "opp"}`;
-    const P: [number, string, string][] = [[0x1, "DP", "Draw Phase"], [0x2, "SP", "Standby Phase"], [0x4, "M1", "Main Phase 1"],
-      [0x8, "BP", "Battle Phase"], [0x100, "M2", "Main Phase 2"], [0x200, "EP", "End Phase"]];
-    const cur = this.phase >= 0x8 && this.phase < 0x100 ? 0x8 : this.phase;
-    phases.innerHTML = P.map(([v, l, t]) => `<span class="${v === cur ? "on" : ""}" title="${t}">${l}</span>`).join("");
-    this.barEl.append(phases);
     const btn = (label: string, resp: OcgResponse) => {
       const b = document.createElement("button");
       b.textContent = label;

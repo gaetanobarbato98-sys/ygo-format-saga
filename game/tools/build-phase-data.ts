@@ -52,10 +52,20 @@ for (const dbPath of phase.databases) {
 // --- card pool e banlist -----------------------------------------------------
 const lf = parseLflist(readFileSync(join(VENDOR, phase.lflist.file), "utf-8"), phase.lflist.section);
 if (!lf) throw new Error(`sezione ${phase.lflist.section} non trovata`);
+// pool_from_decks: il card pool giocabile e' solo l'insieme delle carte dei mazzi di riferimento
+// (le uniche che escono dalle bustine o dalle Leggende); la whitelist completa resta solo come controllo.
+let deckCodes: Set<number> | null = null;
+if (phase.pool_from_decks) {
+  deckCodes = new Set();
+  const refDir = join(ROOT, "decks", phaseId, "ref");
+  for (const f of readdirSync(refDir).filter((f) => f.endsWith(".ydk")))
+    for (const l of readFileSync(join(refDir, f), "utf-8").split(/\r?\n/)) if (/^\d+$/.test(l.trim())) deckCodes.add(Number(l.trim()));
+}
 const pool: Record<number, PoolEntry> = {};
 for (const [code, limit] of Object.entries(lf.limits)) {
   const c = cards[Number(code)];
-  if (!c) { console.warn(`carta ${code} della banlist non presente nei database`); continue; }
+  if (!c) { if (!deckCodes) console.warn(`carta ${code} della banlist non presente nei database`); continue; }
+  if (deckCodes && !deckCodes.has(c.code)) continue;
   pool[c.code] = { code: c.code, limit, desc: texts[c.code]?.desc ?? "" };
 }
 
@@ -96,11 +106,21 @@ for (const code of Object.keys(pool)) if (texts[Number(code)]?.strs.length) card
 
 const out = join(ROOT, "game/public/data", phaseId);
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "cards.json"), JSON.stringify(cards));
+// con pool_from_decks si tengono solo i dati delle carte del pool, dei loro alias e di quelle citate dagli script (token ecc.)
+let cardsOut = cards;
+if (deckCodes) {
+  const keep = new Set<number>();
+  for (const code of Object.keys(pool)) { keep.add(Number(code)); if (cards[Number(code)].alias) keep.add(cards[Number(code)].alias); }
+  for (const src of Object.values(scripts)) for (const m of src.matchAll(/\b(\d{4,9})\b/g)) if (cards[Number(m[1])]) keep.add(Number(m[1]));
+  cardsOut = Object.fromEntries([...keep].map((c) => [c, cards[c]]));
+  const unk = [...deckCodes].filter((c) => !pool[c]);
+  if (unk.length) console.warn(`carte dei mazzi fuori dalla whitelist: ${unk.join(", ")}`);
+}
+writeFileSync(join(out, "cards.json"), JSON.stringify(cardsOut));
 writeFileSync(join(out, "pool.json"), JSON.stringify({ phase, whitelist: lf.whitelist, pool }));
 writeFileSync(join(out, "scripts.json"), JSON.stringify(scripts));
 writeFileSync(join(out, "strings.json"), JSON.stringify({ system, cards: cardStrings }));
 const size = (f: string) => (readFileSync(join(out, f)).length / 1e6).toFixed(1) + " MB";
-console.log(`${phase.name}: ${Object.keys(cards).length} carte, pool ${Object.keys(pool).length}, ` +
+console.log(`${phase.name}: ${Object.keys(cardsOut).length} carte, pool ${Object.keys(pool).length}, ` +
   `script ${Object.keys(scripts).length} (mancanti ${missing.filter((m) => m.startsWith("c")).length})`);
 console.log(`  cards.json ${size("cards.json")}, pool.json ${size("pool.json")}, scripts.json ${size("scripts.json")}`);

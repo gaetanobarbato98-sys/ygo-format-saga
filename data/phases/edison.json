@@ -24,5 +24,7 @@
     "Brionac, Dragon of the Ice Barrier",
     "Mirror Force"
   ],
-  "_exclusive_nota": "Proposta: si vincono battendo le Leggende di Edison (campo 'prize'). Da confermare con Gaetano."
+  "_exclusive_nota": "Si vincono battendo le Leggende di Edison (campo 'prize'), confermate da Gaetano il 3/12/2026.",
+  "pool_from_decks": true,
+  "_pool_nota": "Il pool giocabile sono le carte dei 10 mazzi di riferimento (decks/edison/ref): servono le immagini solo di quelle. La whitelist completa (edison.lflist.conf) resta come riferimento di legalita'."
 }

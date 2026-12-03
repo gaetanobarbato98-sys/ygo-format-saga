@@ -166,6 +166,10 @@ La whitelist è in `data/phases/edison.lflist.conf` (3817 carte). Viene dalla li
 TimeWizard (GitHub SantiagoRivera92/TimeWizard), costruita dalle date di uscita dei set. Ho confrontato i suoi limiti con la banlist
 qui sopra: **0 differenze** su Forbidden, Limited e Semi-Limited.
 
+Il pool **giocabile** però sono solo le **176 carte dei 10 mazzi** (`"pool_from_decks": true` in `edison.json`): sono le uniche che
+escono da buste e Leggende, quindi le uniche di cui si scaricano le immagini. I dati della fase passano da ~10 MB a ~1 MB.
+La whitelist completa resta nel repository come riferimento.
+
 ## 3. Regole
 
 - Regole TCG del 2008, equivalenti alle "Master Rule 1" del motore: **chi inizia pesca** al primo turno e non può attaccare.
@@ -637,15 +641,15 @@ Extra:
 1 Reaper on the Nightmare
 ```
 
-## 5. Duellanti Leggendari di Edison (proposta) ❓
+## 5. Duellanti Leggendari di Edison ✅
 
 Le carte esclusive di Goat sono vietate in Edison, quindi ne servono di nuove. Tra limitate e semi-limitate propongo:
-**Dark Armed Dragon**, **Judgment Dragon**, **Brionac, Dragon of the Ice Barrier**, **Mirror Force**. Da vincere al meglio di 3, come in Goat.
+**Dark Armed Dragon**, **Judgment Dragon**, **Brionac, Dragon of the Ice Barrier**, **Mirror Force**. Da vincere al meglio di 3, come in Goat. Confermate il 3/12/2026: non escono da buste né dal mercante.
 
 ## 6. Stato della costruzione
 
 1. ✅ Card pool, banlist, 10 mazzi.
 2. ✅ Dati della fase: `data/phases/edison.json` (regole MR1), `npx tsx tools/build-phase-data.ts edison`.
-3. ⏳ Carte esclusive delle Leggende (proposta sopra, da confermare).
+3. ✅ Carte esclusive delle Leggende.
 4. ⏳ Buste per categoria, personaggi, mappa, Leggende.
 5. ⏳ Valori delle carte per l'AI in stile Edison (sincro, Blackwing, Lightsworn).

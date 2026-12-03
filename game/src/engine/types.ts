@@ -9,6 +9,9 @@ export interface PhaseConfig {
   lflist: { file: string; section: string };
   databases: string[];
   script_dirs: string[];
+  /** se true il card pool giocabile e' solo l'insieme delle carte dei mazzi di riferimento */
+  pool_from_decks?: boolean;
+  exclusive?: string[];
 }
 
 export type DuelModeName = "GOAT" | "MR1" | "MR2" | "MR3" | "MR4" | "MR5";

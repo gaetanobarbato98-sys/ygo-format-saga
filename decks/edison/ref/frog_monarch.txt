@@ -1,0 +1,36 @@
+// Frog Monarch - Devin Djuricin, top 16 Championship Series DC (maggio 2010, stessa banlist di marzo 2010). Fonte: yugiohtopdecks.com/deck/2383
+#main
+1 Arcana Force XIV - Temperance
+3 Battle Fader
+3 Caius the Shadow Monarch
+1 Cyber Dragon
+1 D.D. Crow
+1 Gorz the Emissary of Darkness
+1 Jinzo
+3 Light and Darkness Dragon
+1 Mobius the Frost Monarch
+3 Raiza the Storm Monarch
+3 Substitoad
+3 Swap Frog
+1 Thestalos the Firestorm Monarch
+1 Tragoedia
+2 Treeborn Frog
+1 Brain Control
+1 Creature Swap
+3 Enemy Controller
+1 Heavy Storm
+1 Mystical Space Typhoon
+1 Nobleman of Extermination
+1 Smashing Ground
+3 Soul Exchange
+#extra
+2 Chimeratech Fortress Dragon
+1 Cyber Ogre 2
+1 Ally of Justice Catastor
+1 Black Rose Dragon
+1 Brionac, Dragon of the Ice Barrier
+1 Colossal Fighter
+1 Goyo Guardian
+1 Red Dragon Archfiend
+2 Stardust Dragon
+1 X-Saber Urbellum

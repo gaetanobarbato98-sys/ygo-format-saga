@@ -1,0 +1,33 @@
+// Machina Gadgets - Enye Gilmore, top 16 SJC Edison (aprile 2010). Fonte: yugiohtopdecks.com/deck/2317
+#main
+3 Green Gadget
+2 Machina Fortress
+3 Machina Gearframe
+2 Machina Peacekeeper
+3 Red Gadget
+3 Yellow Gadget
+3 Creature Swap
+1 Limiter Removal
+1 Mystical Space Typhoon
+3 Nobleman of Crossout
+3 Smashing Ground
+3 Solidarity
+2 Bottomless Trap Hole
+3 Dimensional Prison
+1 Mirror Force
+2 Royal Oppression
+1 Solemn Judgment
+1 Starlight Road
+1 Torrential Tribute
+1 Trap Dustshoot
+2 Ultimate Offering
+#extra
+1 Ally of Justice Catastor
+1 Black Rose Dragon
+1 Blackwing Armor Master
+1 Brionac, Dragon of the Ice Barrier
+3 Chimeratech Fortress Dragon
+1 Colossal Fighter
+1 Goyo Guardian
+1 Power Tool Dragon
+2 Stardust Dragon

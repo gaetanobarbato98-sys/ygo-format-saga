@@ -560,7 +560,7 @@ export class DuelScreen {
         return this.pickCards("Scegli i mostri da offrire come Tributo", msg.selects, 1, msg.max, msg.can_cancel,
           (idx) => ({ type: OcgResponseType.SELECT_TRIBUTE, indicies: idx }));
       case OcgMessageType.SELECT_SUM:
-        return this.pickCards(`Scegli carte per un totale di ${msg.amount}`, msg.selects, 1, msg.selects.length, false,
+        return this.pickCards(`Scegli carte per un totale di ${msg.select_max ? "almeno " : ""}${msg.amount} (livelli/valori)`, msg.selects, 1, msg.selects.length, false,
           (idx) => ({ type: OcgResponseType.SELECT_SUM, indicies: idx ?? [] }));
       case OcgMessageType.SELECT_UNSELECT_CARD: {
         const all = [...msg.select_cards, ...msg.unselect_cards];

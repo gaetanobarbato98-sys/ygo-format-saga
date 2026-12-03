@@ -1,0 +1,36 @@
+// Blackwing - Bryan Ortiz, top 16 SJC Edison (aprile 2010). Fonte: yugiohtopdecks.com/deck/2314
+#main
+1 Dark Armed Dragon
+3 Blackwing - Blizzard the Far North
+3 Blackwing - Bora the Spear
+1 Blackwing - Gale the Whirlwind
+3 Blackwing - Kalut the Moon Shadow
+3 Blackwing - Shura the Blue Flame
+3 Blackwing - Sirocco the Dawn
+2 Blackwing - Vayu the Emblem of Honor
+1 Allure of Darkness
+2 Black Whirlwind
+3 Book of Moon
+1 Brain Control
+1 Heavy Storm
+1 My Body as a Shield
+1 Mystical Space Typhoon
+2 Bottomless Trap Hole
+1 Delta Crow - Anti Reverse
+3 Icarus Attack
+1 Mirror Force
+2 Royal Oppression
+1 Torrential Tribute
+1 Trap Dustshoot
+#extra
+1 Ally of Justice Catastor
+1 Black Rose Dragon
+3 Blackwing Armed Wing
+2 Blackwing Armor Master
+1 Blackwing - Silverwind the Ascendant
+1 Brionac, Dragon of the Ice Barrier
+1 Colossal Fighter
+1 Goyo Guardian
+1 Magical Android
+1 Mist Wurm
+2 Stardust Dragon

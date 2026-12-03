@@ -1,0 +1,41 @@
+// Quickdraw Dandywarrior - Jeff Jones, 1o posto, Shonen Jump Championship Edison (aprile 2010). Fonte: yugiohtopdecks.com/deck/2302
+#main
+2 Caius the Shadow Monarch
+1 Card Trooper
+2 Dandylion
+2 Debris Dragon
+1 Light and Darkness Dragon
+2 Lonefire Blossom
+1 Morphing Jar
+1 Night Assailant
+2 Quickdraw Synchron
+3 Ryko, Lightsworn Hunter
+1 Sangan
+2 Super-Nimble Mega Hamster
+1 Tytannial, Princess of Camellias
+2 Book of Moon
+1 Brain Control
+1 Foolish Burial
+1 Heavy Storm
+1 Mystical Space Typhoon
+3 Pot of Avarice
+2 Bottomless Trap Hole
+1 Call of the Haunted
+2 Dimensional Prison
+2 Dust Tornado
+1 Mirror Force
+1 Solemn Judgment
+1 Starlight Road
+1 Torrential Tribute
+#extra
+1 Ally of Justice Catastor
+1 Ancient Fairy Dragon
+1 Black Rose Dragon
+1 Brionac, Dragon of the Ice Barrier
+2 Drill Warrior
+2 Iron Chain Dragon
+1 Junk Archer
+1 Nitro Warrior
+1 Red Dragon Archfiend
+3 Stardust Dragon
+1 Turbo Warrior

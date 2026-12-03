@@ -1,0 +1,28 @@
+{
+  "id": "edison",
+  "name": "Edison Format (aprile 2010)",
+  "year": 2010,
+  "duel_mode": "MR1",
+  "lflist": {
+    "file": "../data/phases/edison.lflist.conf",
+    "section": "2010.4 Edison"
+  },
+  "core_lib": "ygopro-core/build/libocgcore.so",
+  "databases": [
+    "BabelCDB/cards.cdb",
+    "BabelCDB/cards-unofficial.cdb"
+  ],
+  "script_dirs": [
+    "CardScripts",
+    "CardScripts/pre-errata",
+    "CardScripts/official",
+    "CardScripts/unofficial"
+  ],
+  "exclusive": [
+    "Dark Armed Dragon",
+    "Judgment Dragon",
+    "Brionac, Dragon of the Ice Barrier",
+    "Mirror Force"
+  ],
+  "_exclusive_nota": "Proposta: si vincono battendo le Leggende di Edison (campo 'prize'). Da confermare con Gaetano."
+}

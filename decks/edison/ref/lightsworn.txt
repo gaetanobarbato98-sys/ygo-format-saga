@@ -1,0 +1,46 @@
+// Lightsworn - Thai Bui, top 16 SJC Edison (aprile 2010). Fonte: yugiohtopdecks.com/deck/2316 - lista trovata a 39 carte, completata a 40 con +1 Lyla
+#main
+2 Aurkus, Lightsworn Druid
+1 Card Trooper
+3 Celestia, Lightsworn Angel
+1 Ehren, Lightsworn Monk
+1 Garoth, Lightsworn Warrior
+1 Gorz the Emissary of Darkness
+2 Honest
+1 Jain, Lightsworn Paladin
+2 Judgment Dragon
+1 Lumina, Lightsworn Summoner
+1 Lyla, Lightsworn Sorceress
+1 Necro Gardna
+1 Plaguespreader Zombie
+2 Ryko, Lightsworn Hunter
+3 Wulf, Lightsworn Beast
+1 Brain Control
+1 Charge of the Light Brigade
+1 Cold Wave
+1 Foolish Burial
+1 Gold Sarcophagus
+1 Heavy Storm
+1 My Body as a Shield
+1 Mystical Space Typhoon
+3 Solar Recharge
+2 Beckoning Light
+1 Mirror Force
+1 Threatening Roar
+1 Torrential Tribute
+1 Trap Dustshoot
+#extra
+1 Ally of Justice Catastor
+1 Armory Arm
+1 Avenging Knight Parshath
+1 Black Rose Dragon
+1 Blackwing Armor Master
+1 Brionac, Dragon of the Ice Barrier
+1 Chimeratech Fortress Dragon
+1 Colossal Fighter
+1 Goyo Guardian
+1 Magical Android
+1 Mist Wurm
+1 Red Dragon Archfiend
+2 Stardust Dragon
+1 Tempest Magician

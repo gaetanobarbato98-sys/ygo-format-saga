@@ -1,0 +1,45 @@
+// Gladiator Beasts - Ira D. Jones, top 16 SJC Edison (aprile 2010). Fonte: yugiohtopdecks.com/deck/2311 - lista trovata a 38 carte, completata a 40 con +1 Gladiator Beast Andal e +1 Book of Moon
+#main
+2 Cyber Dragon
+1 Gladiator Beast Bestiari
+2 Gladiator Beast Darius
+1 Gladiator Beast Andal
+1 Gladiator Beast Equeste
+1 Gladiator Beast Hoplomus
+2 Gladiator Beast Laquari
+1 Gladiator Beast Murmillo
+1 Gladiator Beast Samnite
+1 Gladiator Beast Secutor
+1 Gorz the Emissary of Darkness
+2 Honest
+1 Phantom Dragon
+1 Rescue Cat
+2 Test Tiger
+1 X-Saber Airbellum
+3 Book of Moon
+1 Giant Trunade
+1 Heavy Storm
+1 Mystical Space Typhoon
+2 Bottomless Trap Hole
+2 Dimensional Prison
+2 Gladiator Beast War Chariot
+1 Mirror Force
+1 Solemn Judgment
+2 Starlight Road
+1 Trap Dustshoot
+1 Trap Stun
+1 Waboku
+#extra
+1 Ally of Justice Catastor
+1 Ancient Fairy Dragon
+1 Black Rose Dragon
+1 Brionac, Dragon of the Ice Barrier
+1 Chimeratech Fortress Dragon
+1 Colossal Fighter
+2 Gladiator Beast Gyzarus
+1 Gladiator Beast Heraklinos
+1 Goyo Guardian
+1 Mist Wurm
+1 Red Dragon Archfiend
+2 Stardust Dragon
+1 Thought Ruler Archfiend

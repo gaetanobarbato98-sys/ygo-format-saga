@@ -1,0 +1,42 @@
+// Zombie (Gadjiltron) - lista moderna di community (ButterSpreadz, Dueling Nexus 2024, banlist 2010.04 Edison): nessuna lista storica completa trovata; tolti Aslla piscu e Uria (mostri del Main messi nell Extra dalla fonte)
+#main
+2 Ancient Gear Gadjiltron Dragon
+2 Caius the Shadow Monarch
+2 Zombie Master
+1 Mezuki
+3 Pyramid Turtle
+2 Goblin Zombie
+1 Spirit Reaper
+1 Plaguespreader Zombie
+2 Deep Sea Diva
+1 Earthbound Immortal Uru
+2 Instant Fusion
+3 Book of Life
+1 Heavy Storm
+1 Mind Control
+1 Giant Trunade
+1 Terraforming
+1 Foolish Burial
+1 Mystical Space Typhoon
+2 Zombie World
+2 Geartown
+1 Return from the Different Dimension
+2 Bottomless Trap Hole
+1 Mirror Force
+1 Torrential Tribute
+1 Starlight Road
+1 Dimensional Prison
+1 Solemn Judgment
+#extra
+1 Mist Wurm
+1 Colossal Fighter
+1 Thought Ruler Archfiend
+1 Dark End Dragon
+1 Stardust Dragon
+1 Blackwing Armor Master
+1 Black Rose Dragon
+1 Revived King Ha Des
+1 Ally of Justice Catastor
+1 Darkfire Dragon
+1 Musician King
+1 Reaper on the Nightmare

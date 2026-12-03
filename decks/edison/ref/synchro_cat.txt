@@ -1,0 +1,42 @@
+// Synchro Cat - Miguel Garcia, top 16 SJC Edison (aprile 2010). Fonte: yugiohtopdecks.com/deck/2315
+#main
+1 Caius the Shadow Monarch
+1 Chaos Sorcerer
+2 Cyber Dragon
+1 Dark Armed Dragon
+1 Gorz the Emissary of Darkness
+1 Gravekeeper's Descendant
+3 Gravekeeper's Spy
+1 Plaguespreader Zombie
+1 Rescue Cat
+2 Ryko, Lightsworn Hunter
+1 Summoner Monk
+2 Super-Nimble Mega Hamster
+3 X-Saber Airbellum
+3 Book of Moon
+1 Brain Control
+1 Cold Wave
+2 Gold Sarcophagus
+1 Heavy Storm
+1 Mind Control
+1 Mystical Space Typhoon
+2 Pot of Avarice
+2 Bottomless Trap Hole
+1 Dimensional Prison
+1 Mirror Force
+1 Solemn Judgment
+1 Starlight Road
+1 Torrential Tribute
+1 Trap Dustshoot
+#extra
+1 Ally of Justice Catastor
+2 Arcanite Magician
+1 Black Rose Dragon
+1 Brionac, Dragon of the Ice Barrier
+2 Chimeratech Fortress Dragon
+1 Colossal Fighter
+1 Goyo Guardian
+1 Magical Android
+1 Mist Wurm
+1 Red Dragon Archfiend
+2 Stardust Dragon

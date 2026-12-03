@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "data": "tsx tools/build-phase-data.ts goat && tsx tools/build-packs.ts goat",
+    "data": "tsx tools/build-phase-data.ts goat && tsx tools/build-packs.ts goat && tsx tools/build-phase-data.ts edison",
     "sim": "tsx tools/sim.ts",
     "typecheck": "tsc --noEmit",
     "validate": "tsx tools/validate-decks.ts goat ../decks/goat/ref",

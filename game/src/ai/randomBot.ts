@@ -105,16 +105,21 @@ export class RandomBot implements Agent {
         return { type: OcgResponseType.SELECT_TRIBUTE, indicies: msg.can_cancel ? null : [0] };
       }
       case OcgMessageType.SELECT_SUM: {
+        // Nel messaggio del core il byte che ocgcore-wasm chiama "select_max" vale 1 quando la carta usa
+        // SelectWithSumGreater (somma >= amount, es. Machina Fortress) e 0 per la somma esatta con
+        // min..max carte (es. rituali). Vedi playerop.cpp, MSG_SELECT_SUM.
+        const atLeast = !!msg.select_max;
         const vals = (a: number) => { const lo = a & 0xffff, hi = a >>> 16; return hi && hi !== lo ? [lo, hi] : [lo]; };
         const ok = (amounts: number[]) => {
           let totals = new Set([0]);
           for (const a of amounts) totals = new Set([...totals].flatMap((t) => vals(a).map((v) => t + v)));
-          return msg.select_max ? totals.has(msg.amount) : Math.max(...totals) >= msg.amount;
+          return atLeast ? Math.max(...totals) >= msg.amount : totals.has(msg.amount);
         };
         const must = msg.selects_must.map((s) => s.amount);
         const n = msg.selects.length;
-        const upper = msg.select_max ? Math.min(n, msg.max || n) : n;
-        for (let size = msg.select_max ? Math.max(msg.min, 1) : 1; size <= upper; size++)
+        const lower = atLeast ? 1 : Math.max(msg.min - must.length, 1);
+        const upper = atLeast ? n : Math.min(n, (msg.max || n) - must.length);
+        for (let size = lower; size <= upper; size++)
           for (const c of combos(n, size))
             if (ok([...must, ...c.map((i) => msg.selects[i].amount)])) return { type: OcgResponseType.SELECT_SUM, indicies: c };
         return { type: OcgResponseType.SELECT_SUM, indicies: Array.from({ length: n }, (_, i) => i) };

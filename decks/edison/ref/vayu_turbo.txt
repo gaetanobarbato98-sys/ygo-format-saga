@@ -1,0 +1,41 @@
+// Vayu Turbo - lista di community (Nevidebla, Dueling Nexus) ADATTATA: tolte carte uscite dopo aprile 2010 (3 Thor -> 3 Ryko, Dark Tuner Spider Cocoon -> Card Trooper, Orichalcos Malevolence -> Brionac); tolti Aslla piscu e Uria (mostri del Main messi nell Extra dalla fonte)
+#main
+1 Dark Armed Dragon
+1 Gorz the Emissary of Darkness
+3 Caius the Shadow Monarch
+2 Blackwing - Sirocco the Dawn
+2 Dark Grepher
+1 Card Trooper
+2 Armageddon Knight
+2 Super-Nimble Mega Hamster
+1 Necro Gardna
+1 Plaguespreader Zombie
+3 Ryko, Lightsworn Hunter
+3 Blackwing - Vayu the Emblem of Honor
+1 Earthbound Immortal Uru
+1 Allure of Darkness
+1 Heavy Storm
+1 Reinforcement of the Army
+1 Charge of the Light Brigade
+1 Mystical Space Typhoon
+1 Burial from a Different Dimension
+2 Bottomless Trap Hole
+1 Deck Devastation Virus
+1 Mirror Force
+1 Torrential Tribute
+1 Trap Dustshoot
+2 Dimensional Prison
+2 Royal Oppression
+1 Solemn Judgment
+#extra
+1 Mist Wurm
+1 Red Dragon Archfiend
+1 Blackwing - Silverwind the Ascendant
+1 Colossal Fighter
+1 Dark End Dragon
+1 Stardust Dragon
+2 Blackwing Armor Master
+1 Black Rose Dragon
+2 Blackwing Armed Wing
+1 Ally of Justice Catastor
+1 Brionac, Dragon of the Ice Barrier
